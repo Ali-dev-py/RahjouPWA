@@ -80,7 +80,7 @@ def _document_branch_options():
         return []
 
 
-def _document_filters(request, context, key):
+def _document_filters(request, context, key, limit=150):
     rows = context[key]
     context["area_options"] = sorted(
         {r["area_id"]: r["area_name"] for r in rows if r["area_id"]}.items(),
@@ -96,7 +96,7 @@ def _document_filters(request, context, key):
     context["selected_visitor"] = visitor
     context[key] = [r for r in rows if (not area or r["area_id"] == area)
                     and (not visitor or r["visitor_name"] == visitor)
-                    and (not branch or r.get("branch_id", "") == branch)][:150]
+                    and (not branch or r.get("branch_id", "") == branch)][:limit]
 
 
 # MIXINS
@@ -4843,12 +4843,20 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
             selected = 'unpaid'
         context['selected_status'] = selected
         try:
-            schedule = payment_schedule(self.request.plus_user)
-            rows = [row for row in schedule['rows'] if selected == 'all'
+            schedule = payment_schedule(self.request.plus_user, include_filters=True)
+            context['due_rows'] = schedule['rows']
+            context['is_visitor_user'] = is_visitor(self.request.plus_user)
+            _document_filters(self.request, context, 'due_rows', limit=None)
+            context['current_status'] = selected
+            params = self.request.GET.copy()
+            params.pop('page', None)
+            context['pagination_query'] = params.urlencode()
+            filtered = context.pop('due_rows')
+            rows = [row for row in filtered if selected == 'all'
                     or (selected == 'unpaid' and row['remaining'] > 0) or row['status'] == selected]
             context.update(due_page=Paginator(rows, 20).get_page(self.request.GET.get('page')),
-                           payment_remaining=schedule['remaining_total'],
-                           payment_reminders=schedule['reminders'])
+                           payment_remaining=sum((row['remaining'] for row in filtered), Decimal(0)),
+                           payment_reminders=[row for row in filtered if context['is_visitor_user'] and row['status'] == 'soon'])
         except DatabaseError:
             context['payment_error'] = 'دریافت سررسیدها ممکن نشد؛ لطفاً دوباره تلاش کنید.'
         return context
