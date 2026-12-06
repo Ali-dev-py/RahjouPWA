@@ -4835,7 +4835,7 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
     template_name = 'core/payment_dues.html'
 
     def get_context_data(self, **kwargs):
-        from .payment_dues import payment_schedule
+        from .payment_dues import payment_schedule, customer_sections
         from django.core.paginator import Paginator
         context = super().get_context_data(**kwargs)
         selected = self.request.GET.get('status', 'unpaid')
@@ -4854,9 +4854,9 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
             filtered = context.pop('due_rows')
             rows = [row for row in filtered if selected == 'all'
                     or (selected == 'unpaid' and row['remaining'] > 0) or row['status'] == selected]
-            context.update(due_page=Paginator(rows, 20).get_page(self.request.GET.get('page')),
+            context.update(due_page=Paginator(customer_sections(rows), 20).get_page(self.request.GET.get('page')),
                            payment_remaining=sum((row['remaining'] for row in filtered), Decimal(0)),
-                           payment_reminders=[row for row in filtered if context['is_visitor_user'] and row['status'] == 'soon'])
+                           payment_reminders=[row for row in filtered if context['is_visitor_user'] and row['status'] in ('soon', 'overdue')])
         except DatabaseError:
             context['payment_error'] = 'دریافت سررسیدها ممکن نشد؛ لطفاً دوباره تلاش کنید.'
         return context

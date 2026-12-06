@@ -7,6 +7,7 @@
 {% include "partials/_app_header.html" with heading="سررسید پرداخت" back_url_name="core:dashboard" %}
 <main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
 <h1 class="h5 fw-bold mb-3">سررسید پرداخت فاکتورها</h1>
+<p class="small text-secondary">تخصیص محاسباتی FIFO: بستانکاری‌ها ابتدا بابت بدهی افتتاحیه و سپس قدیمی‌ترین فاکتورها منظور می‌شوند؛ اسناد حسابداری تغییر نمی‌کنند.</p>
 {% include "partials/_payment_reminders.html" %}
 {% if payment_error %}<p class="alert alert-warning" role="alert">{{ payment_error }}</p>{% else %}
 <p class="small text-secondary">مجموع مانده: <strong>{{ payment_remaining|floatformat:0|persian_digits|intcomma:False }}</strong> ریال</p>
@@ -14,7 +15,37 @@
 <option value="unpaid" {% if selected_status == 'unpaid' %}selected{% endif %}>پرداخت‌نشده</option><option value="soon" {% if selected_status == 'soon' %}selected{% endif %}>سررسید تا ۷ روز آینده</option><option value="overdue" {% if selected_status == 'overdue' %}selected{% endif %}>سررسید گذشته</option><option value="paid" {% if selected_status == 'paid' %}selected{% endif %}>تسویه‌شده</option><option value="unknown" {% if selected_status == 'unknown' %}selected{% endif %}>تاریخ نامعتبر</option><option value="all" {% if selected_status == 'all' %}selected{% endif %}>همه</option></select>
 {% include "partials/_document_filters.html" %}
 </form>
-<div class="d-grid gap-2">{% for due in due_page %}{% include "partials/_payment_due_card.html" %}{% empty %}<p class="card border-0 p-3 small text-secondary">سررسیدی با این فیلترها یافت نشد.</p>{% endfor %}</div>
+<p class="small text-secondary">خلاصه فاکتورها مطابق فیلترهای انتخاب‌شده است؛ تخصیص پرداخت همیشه روی کل حساب انجام می‌شود.</p>
+<div class="d-grid gap-3">
+{% for customer in due_page %}
+<section class="card border-0 shadow-sm rounded-4 p-3" aria-labelledby="customer-due-{{ forloop.counter }}">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h6 fw-bold mb-0" id="customer-due-{{ forloop.counter }}">{{ customer.name }}</h2>
+        {% if customer.needs_followup %}<span class="status-chip bg-warning-subtle text-dark">نیازمند پیگیری سررسید</span>{% endif %}
+    </div>
+    <div class="bg-light rounded-3 p-3 mb-3">
+        <h3 class="small fw-bold">حساب مشتری · ریال</h3>
+        <dl class="row g-2 small mb-0">
+            <dt class="col-7 text-secondary fw-normal">بدهی افتتاحیه</dt><dd class="col-5 mb-0">{{ customer.opening_debt|floatformat:0|persian_digits|intcomma:False }}</dd>
+            <dt class="col-7 text-secondary fw-normal">مجموع بستانکاری معتبر</dt><dd class="col-5 mb-0">{{ customer.account_credits|floatformat:0|persian_digits|intcomma:False }}</dd>
+            <dt class="col-7 text-secondary fw-normal">تخصیص به بدهی افتتاحیه</dt><dd class="col-5 mb-0">{{ customer.opening_paid|floatformat:0|persian_digits|intcomma:False }}</dd>
+            <dt class="col-7 text-secondary fw-normal">مانده بدهی افتتاحیه</dt><dd class="col-5 mb-0 fw-bold">{{ customer.opening_remaining|floatformat:0|persian_digits|intcomma:False }}</dd>
+        </dl>
+    </div>
+    <div class="row g-2 small text-center mb-3">
+        <div class="col-4"><span class="d-block text-secondary">مبلغ فاکتورها</span><strong>{{ customer.amount|floatformat:0|persian_digits|intcomma:False }}</strong></div>
+        <div class="col-4"><span class="d-block text-secondary">تخصیص FIFO</span><strong>{{ customer.paid|floatformat:0|persian_digits|intcomma:False }}</strong></div>
+        <div class="col-4"><span class="d-block text-secondary">مانده فاکتورها</span><strong>{{ customer.remaining|floatformat:0|persian_digits|intcomma:False }}</strong></div>
+    </div>
+    {% for factor in customer.factors %}
+    <details class="border-top py-2" {% if factor.remaining %}open{% endif %}>
+        <summary class="small py-2">فاکتور {{ factor.number|persian_digits }} · مانده: <strong>{{ factor.remaining|floatformat:0|persian_digits|intcomma:False }}</strong> ریال {% if not factor.remaining %}· تسویه‌شده{% endif %}</summary>
+        <div class="d-grid gap-2">{% for due in factor.installments %}{% include "partials/_payment_due_card.html" %}{% endfor %}</div>
+    </details>
+    {% endfor %}
+</section>
+{% empty %}<p class="card border-0 p-3 small text-secondary">مشتری با این فیلترها یافت نشد.</p>{% endfor %}
+</div>
 {% if due_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="صفحه‌بندی سررسیدها">{% if due_page.has_previous %}<a class="btn btn-light" href="?{{ pagination_query }}&amp;page={{ due_page.previous_page_number }}">قبلی</a>{% endif %}<span class="small">{{ due_page.number|persian_digits }} از {{ due_page.paginator.num_pages|persian_digits }}</span>{% if due_page.has_next %}<a class="btn btn-light" href="?{{ pagination_query }}&amp;page={{ due_page.next_page_number }}">بعدی</a>{% endif %}</nav>{% endif %}
 {% endif %}
 </div></main>{% include "partials/_bottom_nav.html" %}
