@@ -4836,7 +4836,7 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         from .payment_dues import payment_schedule, factor_sections
-        from .income_report import parse_date, name_key
+        from .income_report import parse_date
         from django.core.paginator import Paginator
         context = super().get_context_data(**kwargs)
         today = jdatetime.date.fromgregorian(date=timezone.localdate())
@@ -4847,19 +4847,22 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
             context['date_error'] = 'تاریخ نامعتبر است؛ محاسبه بر اساس امروز انجام شد.'
         context.update(as_of=reference.strftime('%Y/%m/%d'), query=self.request.GET.get('q', '').strip(),
                        is_visitor_user=is_visitor(self.request.plus_user))
-        first = reference.replace(day=1)
-        next_month = (first + timedelta(days=32)).replace(day=1)
-        previous_month = (first - timedelta(days=1)).replace(day=1)
-        context['calendar_days'] = [dict(date=reference.replace(day=d).strftime('%Y/%m/%d'), day=d)
-                                    for d in range(1, (next_month - first).days + 1)]
-        context['calendar_offset'] = range((first.weekday() + 0) % 7)
-        context.update(previous_month=previous_month.strftime('%Y/%m/%d'),
-                       next_month=next_month.strftime('%Y/%m/%d'), calendar_month=first.strftime('%Y/%m'))
+        context['calendar_gregorian'] = reference.togregorian().isoformat()
+        def day_bound(key):
+            raw = self.request.GET.get(key, '').translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789'))
+            try:
+                return min(100000, max(0, int(raw))) if raw else None
+            except ValueError:
+                return None
+        minimum, maximum = day_bound('overdue_min'), day_bound('overdue_max')
+        if minimum is not None and maximum is not None and minimum > maximum:
+            minimum, maximum = maximum, minimum
+        context.update(overdue_min=minimum, overdue_max=maximum)
         order = self.request.GET.get('order', 'debt')
         context['order'] = order if order in ('debt', 'overdue', 'age') else 'debt'
         try:
             schedule = payment_schedule(self.request.plus_user, include_filters=True, as_of=reference)
-            context['due_rows'] = factor_sections(schedule['rows'])
+            context['due_rows'] = [r for r in factor_sections(schedule['rows']) if r['remaining'] > 0]
             # Hidden role filters cannot be reintroduced through a crafted URL.
             query = self.request.GET.copy()
             query.pop('area', None)
@@ -4868,8 +4871,13 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
                 query.pop('visitor', None)
             self.request.GET = query
             _document_filters(self.request, context, 'due_rows', limit=None)
-            rows = [r for r in context.pop('due_rows') if not context['query'] or
-                    name_key(context['query']) in name_key(r['customer_name'])]
+            candidates = context.pop('due_rows')
+            context['customer_names'] = sorted({r['customer_name'] for r in candidates})
+            from .payment_dues import customer_search_key
+            tokens = customer_search_key(context['query']).split()
+            rows = [r for r in candidates if all(t in customer_search_key(r['customer_name']).replace(' ', '') for t in tokens)
+                    and (minimum is None or (r['days'] is not None and r['days'] <= -minimum))
+                    and (maximum is None or (r['days'] is not None and r['days'] <= 0 and r['overdue_days'] <= maximum))]
             context['payment_remaining'] = sum((r['remaining'] for r in rows), Decimal(0))
             context['due_remaining'] = sum((r['due_remaining'] for r in rows), Decimal(0))
             sort_field = {'debt': 'remaining', 'overdue': 'overdue_days', 'age': 'factor_days'}[context['order']]

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize i18n_extras %}
+{% load static humanize i18n_extras %}
 {% block filter_page %}1{% endblock %}
 {% block title %}سررسید فاکتورها | رهجو{% endblock %}
 {% block body_class %}app-body has-bottom-nav page-dues{% endblock %}
@@ -8,23 +8,19 @@
 <main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
 <form method="get" class="card border-0 shadow-sm rounded-4 p-3 mb-3" aria-label="جستجو و فیلتر سررسید">
     <label class="form-label small fw-bold" for="due-search">جستجوی نام مشتری</label>
-    <input class="form-control mb-3" type="search" name="q" id="due-search" value="{{ query }}" placeholder="نام مشتری…">
-    <label class="form-label small fw-bold" for="due-date">تاریخ مبنای محاسبه (شمسی)</label>
-    <input class="form-control" name="as_of" id="due-date" value="{{ as_of }}" dir="ltr" maxlength="10" aria-describedby="date-help">
-    <details class="dues-calendar mt-2">
-        <summary class="text-primary small py-2">انتخاب از تقویم شمسی · {{ calendar_month|persian_digits }}</summary>
-        <div class="d-flex justify-content-between my-2">
-            <button class="btn btn-sm btn-outline-primary" name="calendar_date" value="{{ previous_month }}">ماه قبل</button>
-            <strong class="small">{{ calendar_month|persian_digits }}</strong>
-            <button class="btn btn-sm btn-outline-primary" name="calendar_date" value="{{ next_month }}">ماه بعد</button>
+    <input class="form-control mb-3" type="search" name="q" id="due-search" value="{{ query }}" placeholder="نام مشتری…" list="due-customers" autocomplete="off">
+    <datalist id="due-customers">{% for name in customer_names %}<option value="{{ name }}">{% endfor %}</datalist>
+    <label class="form-label small fw-bold" for="due-date">تاریخ (شمسی)</label>
+    <input class="form-control" name="as_of" id="due-date" value="{{ as_of|persian_digits }}" dir="ltr" maxlength="10" autocomplete="off">
+    <details class="dues-calendar mt-2" data-gregorian="{{ calendar_gregorian }}">
+        <summary class="text-primary small py-2">انتخاب از تقویم شمسی</summary>
+        <div class="d-flex justify-content-between align-items-center my-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" data-calendar-prev>ماه قبل</button>
+            <strong class="small" data-calendar-title aria-live="polite"></strong>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-calendar-next>ماه بعد</button>
         </div>
-        <div class="dues-calendar__grid">
-            <span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>
-            {% for offset in calendar_offset %}<span></span>{% endfor %}
-            {% for day in calendar_days %}<button class="btn btn-sm {% if day.date == as_of %}btn-primary{% else %}btn-light{% endif %}" name="calendar_date" value="{{ day.date }}" aria-label="{{ day.date }}">{{ day.day|persian_digits }}</button>{% endfor %}
-        </div>
+        <div class="dues-calendar__grid" data-calendar-grid></div>
     </details>
-    <p id="date-help" class="small text-secondary mt-2">مانده‌ها، پرداخت‌ها و تعداد روزها تا پایان تاریخ انتخاب‌شده محاسبه می‌شوند. تخصیص FIFO پس از بدهی افتتاحیه است.</p>
     {% if date_error %}<p class="alert alert-warning small" role="alert">{{ date_error }}</p>{% endif %}
     <label class="form-label small fw-bold" for="due-order">مرتب‌سازی</label>
     <select class="form-select mb-3" name="order" id="due-order">
@@ -32,32 +28,36 @@
         <option value="overdue" {% if order == 'overdue' %}selected{% endif %}>بیشترین روز گذشته از سررسید</option>
         <option value="age" {% if order == 'age' %}selected{% endif %}>بیشترین روز گذشته از تاریخ فاکتور</option>
     </select>
+    <fieldset class="row g-2 mb-3"><legend class="small fw-bold">روز گذشته از سررسید</legend>
+        <div class="col-6"><label class="form-label small" for="overdue-min">از (روز)</label><input type="text" inputmode="numeric" class="form-control" name="overdue_min" id="overdue-min" value="{{ overdue_min|default_if_none:''|persian_digits }}" placeholder="بدون حد"></div>
+        <div class="col-6"><label class="form-label small" for="overdue-max">تا (روز)</label><input type="text" inputmode="numeric" class="form-control" name="overdue_max" id="overdue-max" value="{{ overdue_max|default_if_none:''|persian_digits }}" placeholder="بدون حد"></div>
+    </fieldset>
     {% if not is_visitor_user %}
     <div class="row g-2 mb-3">
         <div class="col-6"><label class="form-label small" for="due-visitor">ویزیتور</label><select class="form-select" id="due-visitor" name="visitor"><option value="">همه ویزیتورها</option>{% for name in visitor_options %}<option value="{{ name }}" {% if selected_visitor == name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
         <div class="col-6"><label class="form-label small" for="due-branch">شعبه</label><select class="form-select" id="due-branch" name="branch"><option value="">همه شعبه‌ها</option>{% for branch in branch_options %}<option value="{{ branch.id }}" {% if selected_branch == branch.id %}selected{% endif %}>{{ branch.name }}</option>{% endfor %}</select></div>
     </div>
     {% endif %}
-    <div class="d-flex gap-2"><button class="btn btn-primary flex-grow-1" type="submit">نمایش و محاسبه</button><a class="btn btn-outline-secondary" href="{% url 'core:payment_dues' %}">بازنشانی</a></div>
+    <div class="d-flex gap-2"><button class="btn btn-primary flex-grow-1" type="submit">اعمال فیلتر</button><a class="btn btn-outline-secondary" data-reset-filters href="{% url 'core:payment_dues' %}?filters_reset=1">بازنشانی</a></div>
 </form>
 {% if payment_error %}<p class="alert alert-warning" role="alert">{{ payment_error }}</p>{% else %}
 <section class="row g-2 mb-3" aria-label="خلاصه بدهی فاکتورهای فیلترشده">
     <div class="col-6"><div class="dues-total dues-total--balance"><span>کل مانده فاکتورها</span><strong>{{ payment_remaining|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال</small></div></div>
     <div class="col-6"><div class="dues-total dues-total--due"><span>مانده سررسیدشده</span><strong>{{ due_remaining|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال · تا {{ as_of|persian_digits }}</small></div></div>
 </section>
-<p class="small text-secondary">{{ factor_count|persian_digits }} فاکتور · سررسید کارت: اولین قسط پرداخت‌نشده · جمع‌ها پیش از صفحه‌بندی</p>
-<div class="d-grid gap-3">
+<p class="small text-secondary">{{ factor_count|persian_digits }} فاکتور</p>
+<div class="d-grid gap-2">
 {% for due in due_page %}
-<article class="card border-0 shadow-sm rounded-4 p-3 dues-factor {% if not due.remaining %}dues-factor--paid{% elif due.due_remaining %}dues-factor--late{% endif %}">
-    <h2 class="h6 fw-bold mb-2">{{ due.customer_name }}</h2>
-    <div class="small fw-semibold text-primary mb-3">فاکتور {{ due.factor_no|persian_digits }}</div>
+<article class="card border-0 shadow-sm rounded-3 p-2 dues-factor {% if not due.remaining %}dues-factor--paid{% elif due.due_remaining %}dues-factor--late{% endif %}">
+    <h2 class="h6 fw-bold mb-1">{{ due.customer_name }}</h2>
+    <div class="small fw-semibold text-primary mb-2">فاکتور {{ due.factor_no|persian_digits }}</div>
     <dl class="row g-2 small mb-0">
         <dt class="col-6 text-secondary fw-normal">تاریخ فاکتور</dt><dd class="col-6 mb-0">{{ due.factor_date|default:'نامشخص'|persian_digits }}</dd>
         <dt class="col-6 text-secondary fw-normal">روز از تاریخ فاکتور</dt><dd class="col-6 mb-0">{% if due.factor_days != None %}{{ due.factor_days|persian_digits }} روز{% else %}نامشخص{% endif %}</dd>
         <dt class="col-6 text-secondary fw-normal">تاریخ سررسید</dt><dd class="col-6 mb-0">{{ due.date|persian_digits }}</dd>
         <dt class="col-6 text-secondary fw-normal">وضعیت زمانی سررسید</dt><dd class="col-6 mb-0 {% if due.days < 0 %}text-danger fw-bold{% else %}text-success{% endif %}">{% if due.days == None %}نامشخص{% elif due.days < 0 %}{{ due.overdue_days|persian_digits }} روز گذشته{% elif due.days == 0 %}امروز{% else %}{{ due.until_due|persian_digits }} روز مانده{% endif %}</dd>
     </dl>
-    <div class="dues-factor__remaining mt-3 p-2 rounded-3 d-flex justify-content-between gap-2"><span class="small">مانده بدهی فاکتور</span><strong>{{ due.remaining|floatformat:0|persian_digits|intcomma:False }} <small>ریال</small></strong></div>
+    <div class="dues-factor__remaining mt-2 p-2 rounded-3 d-flex justify-content-between gap-2"><span class="small">مانده بدهی فاکتور</span><strong>{{ due.remaining|floatformat:0|persian_digits|intcomma:False }} <small>ریال</small></strong></div>
 </article>
 {% empty %}<p class="alert alert-light">فاکتوری با این فیلترها یافت نشد.</p>{% endfor %}
 </div>
@@ -65,3 +65,5 @@
 {% endif %}
 </div></main>{% include "partials/_bottom_nav.html" %}
 {% endblock %}
+
+{% block extra_scripts %}<script src="{% static 'js/payment-dues.js' %}?v=1" defer></script>{% endblock %}

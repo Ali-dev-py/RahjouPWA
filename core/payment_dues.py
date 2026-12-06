@@ -203,3 +203,12 @@ def factor_sections(rows):
         factor['until_due'] = max(0, due['days']) if due['days'] is not None else None
         del factor['installments']
     return list(factors.values())
+
+
+def customer_search_key(value):
+    """Match Persian/Arabic spelling, diacritics, spacing and digit variants."""
+    import unicodedata
+    text = unicodedata.normalize('NFKC', str(value or '')).translate(str.maketrans(
+        'يك۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', 'یک01234567890123456789'))
+    text = ''.join(c for c in text if not unicodedata.combining(c) and c not in '\u0640\u200e\u200f')
+    return ' '.join(text.replace('\u200c', ' ').replace('\u200d', ' ').casefold().split())
