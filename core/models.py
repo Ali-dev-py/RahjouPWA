@@ -1334,3 +1334,62 @@ class Salefactorghest(models.Model):
     class Meta:
         managed = False
         db_table = 'SaleFactorGhest'
+
+
+class Tbldaryaft(models.Model):
+    daryaftid = models.AutoField(db_column='DaryaftID')
+    regdate = models.CharField(db_column='RegDate', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
+    daryaftno = models.CharField(db_column='DaryaftNo', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
+    daryaftdate = models.CharField(db_column='DaryaftDate', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
+    totprice = models.DecimalField(db_column='TotPrice', max_digits=18, decimal_places=0, blank=True, null=True)
+    cashprice = models.DecimalField(db_column='CashPrice', max_digits=18, decimal_places=0, blank=True, null=True)
+    description = models.CharField(db_column='Description', max_length=500, db_collation='Arabic_CI_AS', blank=True, null=True)
+    fishprice = models.DecimalField(db_column='FishPrice', max_digits=18, decimal_places=0, blank=True, null=True)
+    fishno = models.CharField(db_column='FishNo', max_length=100, db_collation='Arabic_CI_AS', blank=True, null=True)
+    daryaftkind = models.CharField(db_column='DaryaftKind', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
+    financialyear = models.IntegerField(db_column='FinancialYear', blank=True, null=True)
+    currencypricenaghd = models.DecimalField(db_column='CurrencyPriceNaghd', max_digits=18, decimal_places=8, blank=True, null=True)
+    currencyratenaghd = models.DecimalField(db_column='CurrencyRateNaghd', max_digits=19, decimal_places=4, blank=True, null=True)
+    currencypricebank = models.DecimalField(db_column='CurrencyPriceBank', max_digits=18, decimal_places=8, blank=True, null=True)
+    currencyratebank = models.DecimalField(db_column='CurrencyRateBank', max_digits=19, decimal_places=4, blank=True, null=True)
+    atfno = models.CharField(db_column='AtfNo', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
+    gdaryaftid = models.CharField(db_column='GDaryaftID', primary_key=True, max_length=36)
+    gcompanyid = models.CharField(db_column='GCompanyID', max_length=36, blank=True, null=True)
+    gcashid = models.CharField(db_column='GCashID', max_length=36, blank=True, null=True)
+    gbankid = models.CharField(db_column='GBankID', max_length=36, blank=True, null=True)
+    gcurrencytypeidnaghd = models.CharField(db_column='GCurrencyTypeIDNaghd', max_length=36, blank=True, null=True)
+    gcurrencytypeidbank = models.CharField(db_column='GCurrencyTypeIDBank', max_length=36, blank=True, null=True)
+    gsanadid = models.CharField(db_column='GSanadID', max_length=36, blank=True, null=True)
+    othergaccid = models.CharField(db_column='OtherGAccID', max_length=36, blank=True, null=True)
+    othergtafzilid = models.CharField(db_column='OtherGTafzilID', max_length=36, blank=True, null=True)
+    othergtafzilid5 = models.CharField(db_column='OtherGTafzilID5', max_length=36, blank=True, null=True)
+    othergtafzilid6 = models.CharField(db_column='OtherGTafzilID6', max_length=36, blank=True, null=True)
+    sentstatuscode = models.IntegerField(db_column='SentStatusCode', blank=True, null=True)
+    gcurrencytypeidother = models.CharField(db_column='GCurrencyTypeIDOther', max_length=36, blank=True, null=True)
+    currencyrateother = models.DecimalField(db_column='CurrencyRateOther', max_digits=19, decimal_places=4, blank=True, null=True)
+    gprefactormasterid = models.CharField(db_column='GPreFactorMasterId', max_length=36, blank=True, null=True)
+    createdby = models.CharField(db_column='CreatedBy', max_length=36, blank=True, null=True)
+    createddate = models.CharField(db_column='CreatedDate', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
+    lastupdatedby = models.CharField(db_column='LastUpdatedBy', max_length=36, blank=True, null=True)
+    lastupdateddate = models.CharField(db_column='LastUpdatedDate', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
+    deletedby = models.CharField(db_column='DeletedBy', max_length=36, blank=True, null=True)
+    deleteddate = models.CharField(db_column='DeletedDate', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
+    canchangeprice = models.BooleanField(db_column='CanChangePrice')
+    isoffline = models.BooleanField(db_column='IsOffline')
+
+    class Meta:
+        managed = False
+        db_table = 'tblDaryaft'
+        unique_together = (('daryaftno', 'financialyear'),)
+
+
+class Daryaftkind(models.Model):
+    daryaftkindcode = models.SmallIntegerField(db_column='DaryaftKindCode', primary_key=True)
+    daryaftkindname = models.CharField(db_column='DaryaftKindName', max_length=50, db_collation='Arabic_CI_AS')
+    gdaryaftkindcode = models.CharField(db_column='GDaryaftKindCode', max_length=36)
+    gcompanyid = models.CharField(db_column='GCompanyID', max_length=36, blank=True, null=True)
+
+    class Meta:
+        managed = False
+        db_table = 'DaryaftKind'
+
