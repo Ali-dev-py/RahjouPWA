@@ -31,11 +31,17 @@ def installment_row(installment, master, customer, today):
                 remaining=remaining, status=status, status_label=labels[status])
 
 
-def payment_schedule(user, include_filters=False):
-    today = jdatetime.date.fromgregorian(date=timezone.localdate())
+def payment_schedule(user, include_filters=False, as_of=None):
+    today = as_of or jdatetime.date.fromgregorian(date=timezone.localdate())
     restricted = is_visitor(user)
     masters = list(Salefactormaster.objects.using('plus').filter(
         Q(deleteddate__isnull=True) | Q(deleteddate='')))
+    def existed(master):
+        try:
+            return parse_date(master.salefactordate) <= today
+        except (ValueError, TypeError):
+            return True
+    masters = [master for master in masters if existed(master)]
     if restricted or include_filters:
         visitors, integers, subdetails = visitor_directory()
         assignments = factor_attribution(masters, visitors, integers, subdetails)
@@ -89,6 +95,16 @@ def payment_schedule(user, include_filters=False):
             voucher = entry.gsanadid
             if void_payment(entry, voucher) or (voucher and voucher.deleteddate):
                 continue
+            if as_of is not None:
+                try:
+                    posted = parse_date(voucher.sanaddate) if voucher else None
+                except (ValueError, TypeError):
+                    posted = None
+                if posted is None and entry.createddate:
+                    posted = jdatetime.date.fromgregorian(date=timezone.localtime(entry.createddate).date()
+                        if timezone.is_aware(entry.createddate) else entry.createddate.date())
+                if posted is None or posted > today:
+                    continue
             account = guid(entry.gsubdetailid)
             credit = max(Decimal(0), Decimal(entry.credit or 0))
             if 'افتتاحیه' in normalized_text(entry.description or ''):
@@ -99,7 +115,8 @@ def payment_schedule(user, include_filters=False):
                  for account in set(credits) | set(opening)}
     totals = defaultdict(Decimal)
     for chunk in guid_batches(by_id):
-        for detail in Salefactordetail.objects.using('plus').filter(gsalefactormasterid__in=chunk):
+        for detail in Salefactordetail.objects.using('plus').filter(gsalefactormasterid__in=chunk).only(
+                'gsalefactormasterid', 'quantity', 'unitprice', 'discount'):
             totals[guid(detail.gsalefactormasterid)] += (Decimal(detail.quantity or 0)
                 * Decimal(detail.unitprice or 0) - Decimal(detail.discount or 0))
     by_factor = defaultdict(list)
@@ -142,6 +159,11 @@ def payment_schedule(user, include_filters=False):
             factor_rows.append(fallback)
             rows.append(fallback)
         for row in factor_rows:
+            try:
+                factor_days = (today - parse_date(master.salefactordate)).days
+            except (ValueError, TypeError):
+                factor_days = None
+            row.update(factor_date=master.salefactordate, factor_days=factor_days)
             row.update(opening_debt=max(Decimal(0), opening[account]),
                        opening_paid=min(max(Decimal(0), opening[account]), credits[account]),
                        opening_remaining=max(Decimal(0), opening[account] - credits[account]),
@@ -159,27 +181,25 @@ def payment_schedule(user, include_filters=False):
             'remaining_total': sum((row['remaining'] for row in rows), Decimal(0))}
 
 
-def customer_sections(rows):
-    """Group already authorized and filtered rows; paginate customers, not installments."""
-    sections = {}
+def factor_sections(rows):
+    """One factor card; its due date is the earliest still-unpaid installment."""
+    factors = {}
     for row in rows:
-        key = row['customer_id'] or ('unknown-' + row['factor_id'])
-        if key not in sections:
-            sections[key] = dict(id=key, name=row['customer_name'],
-                opening_debt=row['opening_debt'], opening_paid=row['opening_paid'],
-                opening_remaining=row['opening_remaining'], account_credits=row['account_credits'],
-                amount=Decimal(0), paid=Decimal(0), remaining=Decimal(0), factors={}, needs_followup=False)
-        section = sections[key]
-        factors = section['factors']
-        if row['factor_id'] not in factors:
-            factors[row['factor_id']] = dict(id=row['factor_id'], number=row['factor_no'],
-                amount=Decimal(0), paid=Decimal(0), remaining=Decimal(0), installments=[])
-        factor = factors[row['factor_id']]
+        key = row['factor_id']
+        if key not in factors:
+            factors[key] = dict(row, amount=Decimal(0), paid=Decimal(0), remaining=Decimal(0),
+                                due_remaining=Decimal(0), installments=[])
+        factor = factors[key]
         factor['installments'].append(row)
         for field in ('amount', 'paid', 'remaining'):
             factor[field] += row[field]
-            section[field] += row[field]
-        section['needs_followup'] |= row['remaining'] > 0 and row['status'] in ('soon', 'overdue')
-    for section in sections.values():
-        section['factors'] = list(section['factors'].values())
-    return list(sections.values())
+        if row['days'] is not None and row['days'] <= 0:
+            factor['due_remaining'] += row['remaining']
+    for factor in factors.values():
+        candidates = [r for r in factor['installments'] if r['remaining'] > 0] or factor['installments']
+        due = min(candidates, key=lambda r: (r['days'] is None, r['days'] or 0, r['id']))
+        factor.update(date=due['date'], days=due['days'], status=due['status'])
+        factor['overdue_days'] = max(0, -due['days']) if due['days'] is not None else None
+        factor['until_due'] = max(0, due['days']) if due['days'] is not None else None
+        del factor['installments']
+    return list(factors.values())

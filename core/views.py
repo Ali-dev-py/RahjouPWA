@@ -6,7 +6,7 @@ import uuid
 import json
 import jdatetime
 import base64
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
@@ -4835,28 +4835,51 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
     template_name = 'core/payment_dues.html'
 
     def get_context_data(self, **kwargs):
-        from .payment_dues import payment_schedule, customer_sections
+        from .payment_dues import payment_schedule, factor_sections
+        from .income_report import parse_date, name_key
         from django.core.paginator import Paginator
         context = super().get_context_data(**kwargs)
-        selected = self.request.GET.get('status', 'unpaid')
-        if selected not in ('all', 'unpaid', 'paid', 'soon', 'overdue', 'unknown'):
-            selected = 'unpaid'
-        context['selected_status'] = selected
+        today = jdatetime.date.fromgregorian(date=timezone.localdate())
         try:
-            schedule = payment_schedule(self.request.plus_user, include_filters=True)
-            context['due_rows'] = schedule['rows']
-            context['is_visitor_user'] = is_visitor(self.request.plus_user)
+            reference = parse_date(self.request.GET.get('calendar_date') or self.request.GET.get('as_of') or today.strftime('%Y/%m/%d'))
+        except ValueError:
+            reference = today
+            context['date_error'] = 'تاریخ نامعتبر است؛ محاسبه بر اساس امروز انجام شد.'
+        context.update(as_of=reference.strftime('%Y/%m/%d'), query=self.request.GET.get('q', '').strip(),
+                       is_visitor_user=is_visitor(self.request.plus_user))
+        first = reference.replace(day=1)
+        next_month = (first + timedelta(days=32)).replace(day=1)
+        previous_month = (first - timedelta(days=1)).replace(day=1)
+        context['calendar_days'] = [dict(date=reference.replace(day=d).strftime('%Y/%m/%d'), day=d)
+                                    for d in range(1, (next_month - first).days + 1)]
+        context['calendar_offset'] = range((first.weekday() + 0) % 7)
+        context.update(previous_month=previous_month.strftime('%Y/%m/%d'),
+                       next_month=next_month.strftime('%Y/%m/%d'), calendar_month=first.strftime('%Y/%m'))
+        order = self.request.GET.get('order', 'debt')
+        context['order'] = order if order in ('debt', 'overdue', 'age') else 'debt'
+        try:
+            schedule = payment_schedule(self.request.plus_user, include_filters=True, as_of=reference)
+            context['due_rows'] = factor_sections(schedule['rows'])
+            # Hidden role filters cannot be reintroduced through a crafted URL.
+            query = self.request.GET.copy()
+            query.pop('area', None)
+            if context['is_visitor_user']:
+                query.pop('branch', None)
+                query.pop('visitor', None)
+            self.request.GET = query
             _document_filters(self.request, context, 'due_rows', limit=None)
-            context['current_status'] = selected
+            rows = [r for r in context.pop('due_rows') if not context['query'] or
+                    name_key(context['query']) in name_key(r['customer_name'])]
+            context['payment_remaining'] = sum((r['remaining'] for r in rows), Decimal(0))
+            context['due_remaining'] = sum((r['due_remaining'] for r in rows), Decimal(0))
+            sort_field = {'debt': 'remaining', 'overdue': 'overdue_days', 'age': 'factor_days'}[context['order']]
+            rows.sort(key=lambda r: (r[sort_field] is None, -(r[sort_field] or 0), r['factor_id']))
             params = self.request.GET.copy()
             params.pop('page', None)
-            context['pagination_query'] = params.urlencode()
-            filtered = context.pop('due_rows')
-            rows = [row for row in filtered if selected == 'all'
-                    or (selected == 'unpaid' and row['remaining'] > 0) or row['status'] == selected]
-            context.update(due_page=Paginator(customer_sections(rows), 20).get_page(self.request.GET.get('page')),
-                           payment_remaining=sum((row['remaining'] for row in filtered), Decimal(0)),
-                           payment_reminders=[row for row in filtered if context['is_visitor_user'] and row['status'] in ('soon', 'overdue')])
+            params.pop('calendar_date', None)
+            params['as_of'] = context['as_of']
+            context.update(pagination_query=params.urlencode(), factor_count=len(rows),
+                           due_page=Paginator(rows, 20).get_page(self.request.GET.get('page')))
         except DatabaseError:
             context['payment_error'] = 'دریافت سررسیدها ممکن نشد؛ لطفاً دوباره تلاش کنید.'
         return context
