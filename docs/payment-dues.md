@@ -10,3 +10,11 @@ This is a read-only allocation, not an accounting posting or proof of settlement
 - Dates and amounts from the ledger are not written back. All positive valid credits are treated as available now, regardless of payment type, per the requested rule. This is not a historical as-of report or a check-clearance engine. Other non-opening debit adjustments are not treated as extra invoices.
 
 Live SQL Server reconciliation and browser validation are required before relying on these estimates operationally, especially where customers share a counterparty, accounting periods overlap, or invoices have missing detail/schedule records.
+
+## Factor list and reference date
+
+The dues page displays one card per factor, not customer groups or separate installment cards. Customer-name search and visitor/branch filtering run after FIFO allocation. Visitor users cannot apply visitor/branch URL filters; attribution-based visibility remains server enforced. Sorting and both summary totals run before 20-factor pagination.
+
+The Jalali reference date defaults to local today. The server-rendered calendar and editable date field require no extra JS/CDN. Factors dated after the reference date and credits posted after it are excluded. Ledger dates use voucher SanadDate, falling back to row CreatedDate; undated credits are excluded from date-based calculations. Existing opening-debt-first allocation is retained. Selecting a future day projects age/due status using payments already recorded through that day; it does not invent future receipts. This is not a historical audit: cancellation/deletion status reflects current source records, not historical status transitions.
+
+A factor card shows the earliest unpaid installment date (earliest scheduled date if settled). Total remaining includes all unpaid installments; due remaining includes only unpaid installments whose due date is on or before the reference day. Unknown due dates are excluded from the due total, but remain in total remaining. Factor age uses SaleFactorDate. Equal sort values use factor GUID for stable pagination. Account-level opening debt is consumed by FIFO but is not added to factor-only totals.

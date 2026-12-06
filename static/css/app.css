@@ -1350,3 +1350,17 @@ textarea {
     line-height: 1;
 }
 .document-card-print .material-symbols-outlined { font-size: 1rem; }
+
+/* Factor dues: readable status colors and a lightweight server-rendered Jalali calendar. */
+.dues-calendar__grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.25rem; text-align:center; align-items:center; }
+.dues-calendar__grid .btn { min-height:2.5rem; }
+.dues-total { height:100%; padding:1rem; border-radius:1rem; display:flex; flex-direction:column; gap:.35rem; font-size:.8rem; }
+.dues-total strong { font-size:1.05rem; overflow-wrap:anywhere; }
+.dues-total--balance { background:#eaf1ff; color:#254d9a; }
+.dues-total--due { background:#fff0e6; color:#923b18; }
+.dues-factor { border-inline-start:4px solid #628cd6 !important; }
+.dues-factor--late { border-inline-start-color:#cf5b42 !important; }
+.dues-factor--paid { border-inline-start-color:#239575 !important; }
+.dues-factor__remaining { background:#edf3ff; color:#254d9a; }
+.dues-factor--late .dues-factor__remaining { background:#fff0e9; color:#9b351f; }
+.dues-factor--paid .dues-factor__remaining { background:#e8f7ef; color:#17684d; }
