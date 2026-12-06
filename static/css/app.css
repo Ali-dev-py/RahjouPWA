@@ -1374,3 +1374,24 @@ textarea {
 .page-dues .dues-factor--late .dues-factor__remaining { background:#ffdcd0; color:#912115; }
 .page-dues .dues-factor dl { row-gap:.25rem !important; }
 .page-dues .dues-factor h2 { font-size:.9rem; }
+
+/* Dues filters: compact defaults, optional controls progressively disclosed. */
+.dues-filters .form-label { font-size:.75rem; font-weight:500; margin-bottom:.25rem; color:#475569; }
+.dues-filters .form-control, .dues-filters .form-select { min-width:0; min-height:2.75rem; font-size:1rem; border-radius:.65rem; }
+.dues-filters__search { position:relative; }
+.dues-filters__search > .material-symbols-outlined { position:absolute; inset-inline-start:.7rem; top:50%; transform:translateY(-50%); color:#4465a0; pointer-events:none; font-size:1.3rem; }
+.dues-filters__search .form-control { padding-inline-start:2.4rem; background:#f2f6fd; border-color:#dae4f5; }
+.dues-filters .dues-calendar { margin-top:.25rem !important; }
+.dues-filters .dues-calendar > summary { min-height:2.75rem; display:flex; align-items:center; width:fit-content; cursor:pointer; font-size:.8rem !important; }
+.dues-filters__more { border-block:1px solid #e3eaf4; margin-bottom:.65rem; }
+.dues-filters__more > summary { display:flex; align-items:center; gap:.4rem; min-height:2.75rem; list-style:none; color:#284c8b; font-size:.8rem; font-weight:600; cursor:pointer; }
+.dues-filters__more > summary::-webkit-details-marker { display:none; }
+.dues-filters__more > summary .material-symbols-outlined { font-size:1.15rem; }
+.dues-filters__indicator { margin-inline-start:auto; padding:.15rem .5rem; background:#edf3ff; color:#345a9c; border-radius:2rem; font-size:.7rem; }
+.dues-filters__more[open] .dues-filters__chevron { transform:rotate(180deg); }
+.dues-filters__actions .btn { min-height:2.75rem; border-radius:.65rem; font-size:.85rem; font-weight:600; }
+.dues-filters summary:focus-visible { outline:2px solid #245bcc; outline-offset:2px; border-radius:.35rem; }
+@media (max-width:359px) {
+    .dues-filters { padding:.75rem !important; }
+    .dues-filters .form-select { padding-inline-start:.45rem; }
+}
