@@ -1,4 +1,6 @@
-"""Read-only installment schedule with recorded-factor visitor attribution."""
+"""Read-only, customer-account FIFO settlement and visitor-scoped due reminders."""
+from collections import defaultdict
+from datetime import timedelta
 from decimal import Decimal
 import jdatetime
 from django.db.models import Q
@@ -6,11 +8,12 @@ from django.utils import timezone
 
 from .income_report import guid, guid_batches, name_key, parse_date, visitor_directory, factor_attribution
 from .visitor_assignment import is_visitor
-from .models import Salefactormaster, Salefactorghest, Tblcustomer, Areageography
+from .transaction_styling import void_payment, cancelled_factor_status, normalized_text
+from .models import Salefactormaster, Salefactorghest, Tblcustomer, Areageography, Tblsanadrad, Salefactorstatus, Salefactordetail
 
 
 def installment_row(installment, master, customer, today):
-    amount, paid = Decimal(installment.ghestprice), Decimal(installment.payprice)
+    amount, paid = Decimal(installment.ghestprice or 0), Decimal(0)
     remaining = max(Decimal(0), amount - paid)
     try:
         due = parse_date(installment.shghestdate)
@@ -36,16 +39,27 @@ def payment_schedule(user, include_filters=False):
     if restricted or include_filters:
         visitors, integers, subdetails = visitor_directory()
         assignments = factor_attribution(masters, visitors, integers, subdetails)
+    visible = None
     if restricted:
         name = name_key(getattr(user, 'uname', ''))
         allowed = {key for key, row in visitors.items() if name and name_key(row['name']) == name}
-        masters = [master for master in masters if assignments.get(guid(master.gsalefactormasterid)) in allowed]
+        visible = {guid(master.gsalefactormasterid) for master in masters
+                   if assignments.get(guid(master.gsalefactormasterid)) in allowed}
+        customer_ids = {guid(master.gcustomerid) for master in masters
+                        if guid(master.gsalefactormasterid) in visible}
+        masters = [master for master in masters if guid(master.gcustomerid) in customer_ids]
+    statuses = {row.salefactorstatuscode: row.salefactorstatusname
+                for row in Salefactorstatus.objects.using('plus').all()}
+    masters = [master for master in masters if not cancelled_factor_status(statuses.get(master.salefactorstatuscode))]
+
     by_id = {guid(master.gsalefactormasterid): master for master in masters}
     customers = {}
     customer_areas = {}
+    customer_accounts = {}
     for chunk in guid_batches(master.gcustomerid for master in masters):
         for customer in Tblcustomer.objects.using('plus').filter(gcustomerid__in=chunk):
             customers[guid(customer.gcustomerid)] = customer.custname
+            customer_accounts[guid(customer.gcustomerid)] = guid(customer.gsubdetailid)
             if include_filters:
                 customer_areas[guid(customer.gcustomerid)] = guid(customer.gareageoghrafiid)
     metadata = {}
@@ -67,7 +81,74 @@ def payment_schedule(user, include_filters=False):
                 rows.append(installment_row(installment, master,
                     customers.get(guid(master.gcustomerid), 'مشتری نامشخص'), today))
                 rows[-1].update(metadata.get(guid(master.gsalefactormasterid), {}))
+    # Allocate for the complete customer account before hiding other visitors' factors.
+    credits, opening = defaultdict(Decimal), defaultdict(Decimal)
+    for chunk in guid_batches(customer_accounts.values()):
+        entries = Tblsanadrad.objects.using('plus').filter(gsubdetailid__in=chunk).select_related('gsanadid')
+        for entry in entries:
+            voucher = entry.gsanadid
+            if void_payment(entry, voucher) or (voucher and voucher.deleteddate):
+                continue
+            account = guid(entry.gsubdetailid)
+            credit = max(Decimal(0), Decimal(entry.credit or 0))
+            if 'افتتاحیه' in normalized_text(entry.description or ''):
+                opening[account] += Decimal(entry.debit or 0) - credit
+            else:
+                credits[account] += credit
+    available = {account: max(Decimal(0), credits[account] - opening[account])
+                 for account in set(credits) | set(opening)}
+    totals = defaultdict(Decimal)
+    for chunk in guid_batches(by_id):
+        for detail in Salefactordetail.objects.using('plus').filter(gsalefactormasterid__in=chunk):
+            totals[guid(detail.gsalefactormasterid)] += (Decimal(detail.quantity or 0)
+                * Decimal(detail.unitprice or 0) - Decimal(detail.discount or 0))
+    by_factor = defaultdict(list)
+    for row in rows:
+        by_factor[row['factor_id']].append(row)
+    def factor_order(master):
+        try:
+            date = parse_date(master.salefactordate).toordinal()
+        except (ValueError, TypeError):
+            date = 0  # Unknown historical dates consume credit before newer invoices.
+        return date, master.salefactormasterid, guid(master.gsalefactormasterid)
+    for master in sorted(masters, key=factor_order):
+        key = guid(master.gsalefactormasterid)
+        account = customer_accounts.get(guid(master.gcustomerid), '')
+        amount = max(Decimal(0), totals[key] - Decimal(master.discount or 0))
+        if key not in totals:
+            amount = sum((max(Decimal(0), row['amount']) for row in by_factor[key]), Decimal(0))
+        paid = min(amount, available.get(account, Decimal(0))) if account else Decimal(0)
+        if account:
+            available[account] = available.get(account, Decimal(0)) - paid
+        # Factor allocation follows invoice date; installments consume its allocation by due date.
+        factor_rows = sorted(by_factor[key], key=lambda r: (r['days'] is None,
+                             r['days'] or 0, r['installment_no'], r['id']))
+        left = amount
+        for row in factor_rows:
+            row['amount'] = min(max(Decimal(0), row['amount']), left)
+            left -= row['amount']
+        if left > 0:
+            from types import SimpleNamespace
+            try:
+                due_date = (parse_date(master.salefactordate) +
+                            timedelta(days=int(master.creditduration or 0))).strftime('%Y/%m/%d')
+            except (ValueError, TypeError, OverflowError):
+                due_date = None
+            fallback = installment_row(SimpleNamespace(ghestprice=left,
+                gsalefactorghestid='fifo-' + key, ghestno=len(factor_rows) + 1,
+                shghestdate=due_date), master, customers.get(guid(master.gcustomerid), 'مشتری نامشخص'), today)
+            fallback.update(metadata.get(key, {}))
+            factor_rows.append(fallback)
+            rows.append(fallback)
+        for row in factor_rows:
+            row['paid'] = min(row['amount'], paid)
+            paid -= row['paid']
+            row['remaining'] = row['amount'] - row['paid']
+            if not row['remaining']:
+                row['status'], row['status_label'] = 'paid', 'تسویه‌شده'
+    if visible is not None:
+        rows = [row for row in rows if row['factor_id'] in visible]
     rows.sort(key=lambda row: (row['days'] is None, row['days'] if row['days'] is not None else 0,
                                row['factor_no'], row['installment_no'], row['id']))
-    return {'rows': rows, 'reminders': [row for row in rows if restricted and row['status'] == 'soon'],
+    return {'rows': rows, 'reminders': [row for row in rows if restricted and row['status'] in ('soon', 'overdue')],
             'remaining_total': sum((row['remaining'] for row in rows), Decimal(0))}

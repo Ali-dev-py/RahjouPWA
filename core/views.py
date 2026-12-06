@@ -4856,7 +4856,7 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
                     or (selected == 'unpaid' and row['remaining'] > 0) or row['status'] == selected]
             context.update(due_page=Paginator(rows, 20).get_page(self.request.GET.get('page')),
                            payment_remaining=sum((row['remaining'] for row in filtered), Decimal(0)),
-                           payment_reminders=[row for row in filtered if context['is_visitor_user'] and row['status'] == 'soon'])
+                           payment_reminders=[row for row in filtered if context['is_visitor_user'] and row['status'] in ('soon', 'overdue')])
         except DatabaseError:
             context['payment_error'] = 'دریافت سررسیدها ممکن نشد؛ لطفاً دوباره تلاش کنید.'
         return context

@@ -7,6 +7,7 @@
 {% include "partials/_app_header.html" with heading="سررسید پرداخت" back_url_name="core:dashboard" %}
 <main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
 <h1 class="h5 fw-bold mb-3">سررسید پرداخت فاکتورها</h1>
+<p class="small text-secondary">تخصیص محاسباتی FIFO: بستانکاری‌ها ابتدا بابت بدهی افتتاحیه و سپس قدیمی‌ترین فاکتورها منظور می‌شوند؛ اسناد حسابداری تغییر نمی‌کنند.</p>
 {% include "partials/_payment_reminders.html" %}
 {% if payment_error %}<p class="alert alert-warning" role="alert">{{ payment_error }}</p>{% else %}
 <p class="small text-secondary">مجموع مانده: <strong>{{ payment_remaining|floatformat:0|persian_digits|intcomma:False }}</strong> ریال</p>
