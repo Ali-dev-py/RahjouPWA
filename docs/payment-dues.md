@@ -26,3 +26,13 @@ Settled factors (remaining <= 0) are excluded before search suggestions, totals 
 Optional overdue-day lower/upper bounds are inclusive and accept Persian digits. Setting either bound limits results to dated, due factors (zero includes today); future and unknown due dates are excluded. Reversed bounds are swapped. These filters apply before totals and pagination, without changing FIFO allocation.
 
 Calendar month navigation and picking a day run locally using the browser's built-in Persian calendar, without fetching account data or submitting the form. The selected date is shown in Persian digits. Applying filters submits the selected date for server-side recalculation. No extra calendar library/CDN is required. Temporary validation covered template compilation, normalized search, settled exclusion, bounds, role restrictions, and calendar navigation/selection; real-browser and SQL Server reconciliation remain necessary.
+
+## Unpaid opening balances and home summary
+
+The schedule also returns separate unpaid opening-balance rows, once per counterparty. Customer loading is no longer limited to customers with factors, so opening-only customers are included. Positive opening debt less valid credits is shown as an explicitly labeled opening row; it is never counted as a factor. These rows share search, date, visitor and overdue-range behavior with the list. Opening rows have no inferred branch because the source customer ledger has no branch field; selecting a branch excludes these unassigned rows.
+
+For visitors, opening balances use the customer's current `VisitorToCustomer` assignment. Factor visibility continues to use the factor's recorded visitor, as before; FIFO still includes other factors for the relevant customer before visibility filtering. Unassigned opening balances are visible to non-visitors only. Duplicate customer mappings to one counterparty do not duplicate the opening balance.
+
+The home card sums installment amounts due through today plus remaining opening debt, and separately counts all visible factors with a positive remaining balance, including those not yet due. A partially paid factor counts once; opening balances do not increase the factor count. The same dated-ledger rules now apply on home and on the dues page.
+
+The old reminder-list partial and reminder payload have been removed. No browser push subscription, permission prompt or push-delivery handler exists in the checked source; the service worker retains its offline/PWA caching behavior. No accounting records are changed.

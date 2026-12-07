@@ -1,4 +1,4 @@
-"""Read-only, customer-account FIFO settlement and visitor-scoped due reminders."""
+"""Read-only, customer-account FIFO settlement and role-scoped due summaries."""
 from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal
@@ -9,7 +9,7 @@ from django.utils import timezone
 from .income_report import guid, guid_batches, name_key, parse_date, visitor_directory, factor_attribution
 from .visitor_assignment import is_visitor
 from .transaction_styling import void_payment, cancelled_factor_status, normalized_text
-from .models import Salefactormaster, Salefactorghest, Tblcustomer, Areageography, Tblsanadrad, Salefactorstatus, Salefactordetail
+from .models import Salefactormaster, Salefactorghest, Tblcustomer, Areageography, Tblsanadrad, Salefactorstatus, Salefactordetail, Visitortocustomer
 
 
 def installment_row(installment, master, customer, today):
@@ -33,6 +33,7 @@ def installment_row(installment, master, customer, today):
 
 def payment_schedule(user, include_filters=False, as_of=None):
     today = as_of or jdatetime.date.fromgregorian(date=timezone.localdate())
+    as_of = today
     restricted = is_visitor(user)
     masters = list(Salefactormaster.objects.using('plus').filter(
         Q(deleteddate__isnull=True) | Q(deleteddate='')))
@@ -42,9 +43,12 @@ def payment_schedule(user, include_filters=False, as_of=None):
         except (ValueError, TypeError):
             return True
     masters = [master for master in masters if existed(master)]
-    if restricted or include_filters:
-        visitors, integers, subdetails = visitor_directory()
-        assignments = factor_attribution(masters, visitors, integers, subdetails)
+    visitors, integers, subdetails = visitor_directory()
+    assignments = factor_attribution(masters, visitors, integers, subdetails)
+    customer_visitors = {}
+    for link in Visitortocustomer.objects.using('plus').all():
+        customer_visitors[guid(link.gcustomerid)] = guid(link.gvisitorid)
+    opening_customers = None
     visible = None
     if restricted:
         name = name_key(getattr(user, 'uname', ''))
@@ -53,6 +57,8 @@ def payment_schedule(user, include_filters=False, as_of=None):
                    if assignments.get(guid(master.gsalefactormasterid)) in allowed}
         customer_ids = {guid(master.gcustomerid) for master in masters
                         if guid(master.gsalefactormasterid) in visible}
+        opening_customers = {key for key, visitor in customer_visitors.items() if visitor in allowed}
+        customer_ids |= opening_customers
         masters = [master for master in masters if guid(master.gcustomerid) in customer_ids]
     statuses = {row.salefactorstatuscode: row.salefactorstatusname
                 for row in Salefactorstatus.objects.using('plus').all()}
@@ -62,12 +68,18 @@ def payment_schedule(user, include_filters=False, as_of=None):
     customers = {}
     customer_areas = {}
     customer_accounts = {}
-    for chunk in guid_batches(master.gcustomerid for master in masters):
-        for customer in Tblcustomer.objects.using('plus').filter(gcustomerid__in=chunk):
-            customers[guid(customer.gcustomerid)] = customer.custname
-            customer_accounts[guid(customer.gcustomerid)] = guid(customer.gsubdetailid)
-            if include_filters:
-                customer_areas[guid(customer.gcustomerid)] = guid(customer.gareageoghrafiid)
+    customer_rows = []
+    if restricted:
+        for chunk in guid_batches(customer_ids):
+            customer_rows.extend(Tblcustomer.objects.using('plus').filter(gcustomerid__in=chunk))
+    else:
+        customer_rows = Tblcustomer.objects.using('plus').all()
+    for customer in customer_rows:
+        key = guid(customer.gcustomerid)
+        customers[key] = customer.custname
+        customer_accounts[key] = guid(customer.gsubdetailid)
+        if include_filters:
+            customer_areas[key] = guid(customer.gareageoghrafiid)
     metadata = {}
     if include_filters:
         areas = {guid(area.gareageographyid): area.name
@@ -89,6 +101,7 @@ def payment_schedule(user, include_filters=False, as_of=None):
                 rows[-1].update(metadata.get(guid(master.gsalefactormasterid), {}))
     # Allocate for the complete customer account before hiding other visitors' factors.
     credits, opening = defaultdict(Decimal), defaultdict(Decimal)
+    opening_dates = {}
     for chunk in guid_batches(customer_accounts.values()):
         entries = Tblsanadrad.objects.using('plus').filter(gsubdetailid__in=chunk).select_related('gsanadid')
         for entry in entries:
@@ -109,6 +122,8 @@ def payment_schedule(user, include_filters=False, as_of=None):
             credit = max(Decimal(0), Decimal(entry.credit or 0))
             if 'افتتاحیه' in normalized_text(entry.description or ''):
                 opening[account] += Decimal(entry.debit or 0) - credit
+                if posted and (account not in opening_dates or posted < opening_dates[account]):
+                    opening_dates[account] = posted
             else:
                 credits[account] += credit
     available = {account: max(Decimal(0), credits[account] - opening[account])
@@ -177,8 +192,28 @@ def payment_schedule(user, include_filters=False, as_of=None):
         rows = [row for row in rows if row['factor_id'] in visible]
     rows.sort(key=lambda row: (row['days'] is None, row['days'] if row['days'] is not None else 0,
                                row['factor_no'], row['installment_no'], row['id']))
-    return {'rows': rows, 'reminders': [row for row in rows if restricted and row['status'] in ('soon', 'overdue')],
-            'remaining_total': sum((row['remaining'] for row in rows), Decimal(0))}
+    opening_rows = []
+    seen_accounts = set()
+    for customer_id, account in customer_accounts.items():
+        if not account or account in seen_accounts or (restricted and customer_id not in opening_customers):
+            continue
+        remaining = max(Decimal(0), opening[account] - credits[account])
+        if not remaining:
+            continue
+        seen_accounts.add(account)
+        date = opening_dates.get(account)
+        age = (today - date).days if date else None
+        opening_rows.append(dict(id='opening-' + account, factor_id='opening-' + account,
+            is_opening=True, customer_id=customer_id, customer_name=customers[customer_id], factor_no='',
+            factor_date=date.strftime('%Y/%m/%d') if date else '', factor_days=age,
+            date=date.strftime('%Y/%m/%d') if date else 'نامشخص', days=-age if age is not None else None,
+            overdue_days=age, until_due=0, remaining=remaining, due_remaining=remaining,
+            amount=max(Decimal(0), opening[account]), paid=min(max(Decimal(0), opening[account]), credits[account]),
+            area_id=customer_areas.get(customer_id, ''), area_name='بدون منطقه', branch_id='',
+            visitor_name=visitors.get(customer_visitors.get(customer_id), {}).get('name', 'بدون ویزیتور')))
+    return {'rows': rows, 'opening_rows': opening_rows,
+            'remaining_total': sum((row['remaining'] for row in rows + opening_rows), Decimal(0))}
+
 
 
 def factor_sections(rows):
@@ -212,3 +247,9 @@ def customer_search_key(value):
         'يك۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', 'یک01234567890123456789'))
     text = ''.join(c for c in text if not unicodedata.combining(c) and c not in '\u0640\u200e\u200f')
     return ' '.join(text.replace('\u200c', ' ').replace('\u200d', ' ').casefold().split())
+
+
+def due_summary(schedule):
+    factors = factor_sections(schedule['rows'])
+    return dict(due_total=sum((r['due_remaining'] for r in factors + schedule['opening_rows']), Decimal(0)),
+                unpaid_factor_count=sum(r['remaining'] > 0 for r in factors))
