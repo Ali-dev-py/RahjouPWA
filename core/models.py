@@ -1394,3 +1394,20 @@ class Daryaftkind(models.Model):
         managed = False
         db_table = 'DaryaftKind'
 
+
+
+class Visitreports(models.Model):
+    visitid = models.BigAutoField(db_column='VisitId', primary_key=True)
+    gcustomerid = models.CharField(db_column='GCustomerId', max_length=36)
+    salespersonid = models.BigIntegerField(db_column='SalespersonId')
+    visitdate = models.CharField(db_column='VisitDate', max_length=10, db_collation='Arabic_CI_AS')
+    audiofile = models.BinaryField(db_column='AudioFile', blank=True, null=True)
+    audiofilesize = models.BigIntegerField(db_column='AudioFileSize', blank=True, null=True)
+    transcript = models.TextField(db_column='Transcript', db_collation='Arabic_CI_AS', blank=True, null=True)
+    summary = models.CharField(db_column='Summary', max_length=1000, db_collation='Arabic_CI_AS', blank=True, null=True)
+    processingstatus = models.CharField(db_column='ProcessingStatus', max_length=30, db_collation='Arabic_CI_AS')
+    createdat = models.CharField(db_column='CreatedAt', max_length=10, db_collation='Arabic_CI_AS')
+
+    class Meta:
+        managed = False
+        db_table = 'VisitReports'

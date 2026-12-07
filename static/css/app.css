@@ -1429,3 +1429,32 @@ textarea {
 .dues-pagination__position strong { display:grid; place-items:center; min-width:1.75rem; height:1.75rem; border-radius:.5rem; background:#eef3fc; color:#234f9c; }
 .dues-pagination .is-disabled { opacity:.45; box-shadow:none; cursor:default; }
 .page-dues .dues-filters__reset:focus-visible, .dues-pagination a:focus-visible { outline:3px solid #245bcc; outline-offset:3px; }
+
+/* CRM voice visit journal: colorful, compact, and touch-friendly. */
+.crm-heading { display:flex; align-items:center; gap:.75rem; margin-bottom:1rem; }
+.crm-heading > .material-symbols-outlined { display:grid; place-items:center; width:3rem; height:3rem; border-radius:1rem; color:#6350bb; background:#eee9ff; font-size:1.8rem; flex-shrink:0; }
+.crm-tabs { display:flex; gap:.35rem; padding:.3rem; background:#edf0f8; border-radius:.85rem; }
+.crm-tabs a { flex:1; padding:.7rem; text-align:center; color:#56627b; font-size:.9rem; font-weight:600; text-decoration:none; border-radius:.65rem; }
+.crm-tabs a.is-active { background:#fff; color:#5842ad; box-shadow:0 2px 8px rgb(46 35 85 / 8%); }
+.crm-prospect-button { display:flex; align-items:center; justify-content:center; gap:.4rem; color:#17694d; background:#e4f6ec; border:1px solid #bce4cd; min-height:2.75rem; }
+.crm-prospect-button:hover { color:#115238; background:#ccebd9; }
+.crm-customer-row { display:flex; align-items:center; gap:.6rem; padding:.85rem; background:#fff; border:1px solid #e9e8f2; border-radius:1rem; text-decoration:none; color:#29334c; box-shadow:0 3px 12px rgb(30 50 80 / 3%); }
+.crm-customer-row strong { overflow-wrap:anywhere; font-size:.9rem; }
+.crm-customer-row:hover { color:#5842ad; border-color:#c4b9e8; }
+.crm-avatar { display:grid; place-items:center; flex-shrink:0; width:2.5rem; height:2.5rem; border-radius:.8rem; background:#ede8fc; color:#654ab8; }
+.crm-profile { background:linear-gradient(120deg,#edf0ff,#f4eaff); color:#4b3987; padding:1rem; border-radius:1.1rem; }
+.crm-recorder, .crm-log { background:#fff; border:1px solid #e2dcef; padding:1rem; border-radius:1rem; box-shadow:0 3px 14px rgb(54 35 100 / 4%); }
+.crm-log { border-inline-start:4px solid #9270cf; }
+.crm-log-id { font-size:.7rem; color:#765499; background:#f1ebfa; padding:.2rem .5rem; border-radius:2rem; }
+.crm-record-button { display:inline-flex; align-items:center; gap:.3rem; min-height:2.75rem; background:#7351bb; color:#fff; border-radius:.75rem; }
+.crm-record-button:hover { background:#5d3ba3; color:#fff; }
+.crm-transcript { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.9rem; line-height:2; color:#35405c; }
+.crm-empty { padding:2rem 1rem; text-align:center; border:1px dashed #d6cdeb; border-radius:1rem; background:#faf8ff; }
+.crm-empty > .material-symbols-outlined { font-size:2rem; color:#8e74ba; }
+.crm-processing { display:flex; align-items:center; gap:.5rem; font-size:.8rem; padding:.75rem; background:#edf3ff; border-radius:.7rem; }
+.crm-processing[hidden], .page-crm [hidden] { display:none !important; }
+.page-crm .form-control { min-height:2.75rem; font-size:1rem; }
+.page-crm .btn { min-height:2.75rem; }
+.page-crm a:focus-visible, .page-crm button:focus-visible { outline:3px solid #7957bc; outline-offset:3px; }
+.app-bottom-nav__link { min-width:0; }
+@media (max-width:380px) { .app-bottom-nav__link { font-size:.65rem; } .crm-customer-row { padding:.65rem; gap:.4rem; } }

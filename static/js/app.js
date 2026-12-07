@@ -229,3 +229,10 @@ document.addEventListener("DOMContentLoaded", () => {
     retry.addEventListener('click', load);
     load();
 })();
+
+
+// Shared confirmation for the prospect-to-customer form; all writes remain POST/CSRF protected.
+document.addEventListener('submit', event => {
+    const prompt = event.target.dataset.confirm;
+    if (prompt && !window.confirm(prompt)) event.preventDefault();
+});

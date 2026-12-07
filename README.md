@@ -65,6 +65,8 @@ those SQL Server tables. Do not commit credentials or local environment files.
 - FIFO factor/opening-balance dues with role-scoped totals (no Push notifications).
 - Per-tab filter persistence across navigation.
 
+CRM voice visit logs, prospects and conversion are documented in `docs/crm.md`. Set the server-side transcription key before enabling that workflow.
+
 Feature-specific mappings and caveats are documented in `docs/`.
 
 ## PWA and deployment
