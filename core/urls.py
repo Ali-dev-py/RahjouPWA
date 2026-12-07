@@ -8,6 +8,13 @@ register_converter(InventoryUUIDConverter, "inventory_uuid")
 app_name = "core"
 
 urlpatterns = [
+    path("crm/", CRMHomeView.as_view(), name="crm_home"),
+    path("crm/prospects/new/", CRMProspectCreateView.as_view(), name="crm_prospect_create"),
+    path("crm/customers/<inventory_uuid:pk>/", CRMCustomerView.as_view(), name="crm_customer"),
+    path("crm/customers/<inventory_uuid:pk>/promote/", CRMCustomerPromoteView.as_view(), name="crm_promote"),
+    path("crm/customers/<inventory_uuid:pk>/voice/", CRMVoiceUploadView.as_view(), name="crm_voice_upload"),
+    path("crm/customers/<inventory_uuid:pk>/reports/<int:visitid>/transcribe/", CRMTranscribeView.as_view(), name="crm_transcribe"),
+    path("crm/customers/<inventory_uuid:pk>/reports/<int:visitid>/audio/", CRMReportAudioView.as_view(), name="crm_report_audio"),
     path("sales/", SalesHomeView.as_view(), name="sales_home"),
     path("inventory/balances/", InventoryBalancesView.as_view(), name="inventory_balances"),
     path("inventory/", InventoryHomeView.as_view(), name="inventory_home"),

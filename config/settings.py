@@ -161,3 +161,9 @@ LOGIN_REDIRECT_URL = '/'
 
 # Use console backend for password reset during development
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# CRM voice reports: keep credentials out of source control and browser responses.
+GISOO_API_KEY = os.getenv('GISOO_API_KEY', '')
+GISOO_TRANSCRIPTION_URL = os.getenv('GISOO_TRANSCRIPTION_URL', 'https://gisoo.pro/api/v1/audio/transcriptions')
+CRM_AUDIO_MAX_BYTES = 10 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n_extras %}
+{% block title %}پیگیری مشتری | رهجو{% endblock %}
+{% block body_class %}app-body page-crm has-bottom-nav{% endblock %}
+{% block content %}
+{% include "partials/_app_header.html" with heading="پیگیری مشتری" back_url_name="core:dashboard" %}
+<main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
+    <div class="crm-heading"><span class="material-symbols-outlined" aria-hidden="true">record_voice_over</span><div><h1 class="h5 fw-bold mb-1">پیگیری مشتری</h1><p class="small mb-0 text-secondary">گفت‌وگوها و نتیجه بازدیدها، در یک مسیر روشن</p></div></div>
+    <nav class="crm-tabs mb-3" aria-label="بخش‌های پیگیری مشتری"><a href="{% url 'core:crm_home' %}" {% if tab == 'reports' %}class="is-active" aria-current="page"{% endif %}>ثبت گزارش</a><a href="?tab=plans" {% if tab == 'plans' %}class="is-active" aria-current="page"{% endif %}>برنامه ها</a></nav>
+    {% if tab == 'plans' %}
+    <section class="crm-empty"><span class="material-symbols-outlined" aria-hidden="true">event_upcoming</span><h2 class="h5 mt-3">به‌زودی</h2><p class="small text-secondary mb-0">برنامه‌ریزی بازدید مشتریان در این بخش فعال خواهد شد.</p></section>
+    {% else %}
+    <a href="{% url 'core:crm_prospect_create' %}" class="btn crm-prospect-button w-100 mb-3"><span class="material-symbols-outlined" aria-hidden="true">person_add</span>تعریف مشتری بالقوه</a>
+    <form method="get" class="d-flex gap-2 mb-3" role="search"><label for="crm-search" class="visually-hidden">جستجوی مشتری</label><input type="search" class="form-control rounded-3" id="crm-search" name="q" value="{{ query }}" placeholder="جستجوی نام مشتری…" maxlength="100"><button class="btn btn-primary rounded-3" type="submit" aria-label="جستجو"><span class="material-symbols-outlined" aria-hidden="true">search</span></button></form>
+    <div class="d-grid gap-2">
+    {% for customer in customer_page %}
+        <a class="crm-customer-row" href="{% url 'core:crm_customer' pk=customer.gcustomerid %}"><span class="crm-avatar material-symbols-outlined" aria-hidden="true">{% if customer.custtypecode == 1 %}person_add{% else %}person{% endif %}</span><span class="flex-grow-1 min-width-0"><strong class="d-block">{{ customer.custname }}</strong><span class="small text-secondary">{{ customer.mobile|default:'—'|persian_digits }}</span></span><span class="badge {% if customer.custtypecode == 1 %}bg-warning-subtle text-dark{% else %}bg-success-subtle text-success{% endif %}">{% if customer.custtypecode == 1 %}بالقوه{% else %}مشتری{% endif %}</span><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></a>
+    {% empty %}<div class="crm-empty"><p class="mb-0">مشتری با این نام یافت نشد.</p></div>{% endfor %}
+    </div>
+    {% if customer_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="صفحه‌بندی مشتریان">{% if customer_page.has_previous %}<a class="btn btn-light" href="?q={{ query|urlencode }}&amp;page={{ customer_page.previous_page_number }}">قبلی</a>{% endif %}<span class="small">{{ customer_page.number|persian_digits }} از {{ customer_page.paginator.num_pages|persian_digits }}</span>{% if customer_page.has_next %}<a class="btn btn-primary" href="?q={{ query|urlencode }}&amp;page={{ customer_page.next_page_number }}">بعدی</a>{% endif %}</nav>{% endif %}
+    {% endif %}
+</div></main>
+{% include "partials/_bottom_nav.html" %}
+{% endblock %}

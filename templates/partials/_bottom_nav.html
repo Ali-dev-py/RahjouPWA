@@ -21,6 +21,11 @@
             <span class="material-symbols-outlined" aria-hidden="true">group</span>
             <span>مشتریان</span>
         </a>
+        <a class="app-bottom-nav__link{% if 'crm_' in current %} is-active{% endif %}"
+           href="{% url 'core:crm_home' %}" {% if 'crm_' in current %}aria-current="location"{% endif %}>
+            <span class="material-symbols-outlined" aria-hidden="true">record_voice_over</span>
+            <span>پیگیری مشتری</span>
+        </a>
         {% if show_inventory_nav %}
         <a class="app-bottom-nav__link{% if current == 'inventory_home' or current == 'inventory_orders' or current == 'receipt_list' or current == 'receipt_create' or current == 'receipt_detail' or current == 'receipt_edit' or current == 'receipt_delete' %} is-active{% endif %}"
            href="{% url 'core:inventory_home' %}"

@@ -167,8 +167,10 @@ class PlusLoginRequiredMixin:
         request._visitor_customer_ids = _guid_case_variants(ids)
         return request._visitor_customer_ids
 
-    def _customers(self):
+    def _customers(self, include_prospects=False):
         qs = Tblcustomer.objects.using("plus")
+        if not include_prospects:
+            qs = qs.filter(custtypecode=2)
         ids = self._visitor_customer_ids()
         return qs if ids is None else qs.filter(gcustomerid__in=ids)
 
@@ -392,7 +394,7 @@ class CustomersView(PlusLoginRequiredMixin, TemplateView):
 
         customers = list(
             self._customers()
-            .all()
+            .filter(custtypecode=2)
             .order_by("custname")
         )
 
@@ -915,6 +917,7 @@ def _create_visitor_to_customer_record(gcustomerid, gvisitorid):
 
 
 class CustomerCreateView(PlusLoginRequiredMixin, View):
+    crm_mode = ""
     automatic_visitor_assignment = True
     template_name = "core/customer_create.html"
 
@@ -929,23 +932,24 @@ class CustomerCreateView(PlusLoginRequiredMixin, View):
         if provinces is None or cities is None:
             provinces, cities = _load_provinces_and_cities_for_form()
 
-        next_custno_preview = ""
-        try:
-            existing_custnos = (
-                Tblcustomer.objects.using("plus")
-                .exclude(custno__isnull=True)
-                .exclude(custno="")
-                .values_list("custno", flat=True)
-            )
-            next_custno_preview = (
-                _calculate_next_custno(
-                    existing_custnos,
-                    blocked_codes=_load_blocked_subdetail_codes(),
+        next_custno_preview = "0000" if self.crm_mode == "prospect" else ""
+        if self.crm_mode != "prospect":
+            try:
+                existing_custnos = (
+                    Tblcustomer.objects.using("plus")
+                    .exclude(custno__isnull=True)
+                    .exclude(custno="")
+                    .values_list("custno", flat=True)
                 )
-                or ""
-            )
-        except (DatabaseError, DatabaseOperationForbidden):
-            next_custno_preview = ""
+                next_custno_preview = (
+                    _calculate_next_custno(
+                        existing_custnos,
+                        blocked_codes=_load_blocked_subdetail_codes(),
+                    )
+                    or ""
+                )
+            except (DatabaseError, DatabaseOperationForbidden):
+                next_custno_preview = ""
 
         default_province_id = _find_default_province_id(provinces)
         selected_province_id = form_values.get("gprovinceid")
@@ -980,6 +984,10 @@ class CustomerCreateView(PlusLoginRequiredMixin, View):
         ]
 
         return {
+            "crm_mode": self.crm_mode,
+            "conversion_confirmed": self.request.POST.get("confirm_conversion") == "yes",
+            "form_heading": {"prospect": "تعریف مشتری بالقوه", "promote": "تبدیل به مشتری"}.get(self.crm_mode, "ثبت مشتری جدید"),
+            "form_back": "core:crm_home" if self.crm_mode else "core:customers",
             "areas": _area_rows(),
             "selected_area_id": form_values.get("area_id", ""),
             "groups": groups,
@@ -987,7 +995,7 @@ class CustomerCreateView(PlusLoginRequiredMixin, View):
             "provinces": provinces,
             "cities": cities,
             "filtered_cities": filtered_cities,
-            "next_custno_preview": next_custno_preview,
+            "next_custno_preview": "0000" if self.crm_mode == "prospect" else next_custno_preview,
             "errors": errors or [],
             "custname": form_values.get("custname", ""),
             "selected_group_id": form_values.get("selected_group_id", ""),
@@ -998,6 +1006,22 @@ class CustomerCreateView(PlusLoginRequiredMixin, View):
             "selected_province_id": selected_province_id,
             "selected_city_id": selected_city_id,
         }
+
+    def _save_customer_record(self, **values):
+        if self.crm_mode == 'promote':
+            customer = self.promoting_customer
+            values.pop('createddate', None)
+            values.pop('createdby', None)
+            values.pop('credit', None)
+            values.pop('debit', None)
+            values.pop('registerdate', None)
+            values['lastupdateddate'] = jdatetime.date.fromgregorian(date=timezone.localdate()).strftime('%Y/%m/%d')
+            values['lastupdatedby'] = str(self.request.plus_user.uname or '')[:100]
+            for key, value in values.items():
+                setattr(customer, key, value)
+            customer.save(using='plus', update_fields=list(values))
+            return customer
+        return Tblcustomer.objects.using('plus').create(**values)
 
     def get(self, request, *args, **kwargs):
         return render(request, self.template_name, self._build_form_context())
@@ -1156,11 +1180,8 @@ class CustomerCreateView(PlusLoginRequiredMixin, View):
                 .exclude(custno="")
                 .values_list("custno", flat=True)
             )
-            next_custno = _calculate_next_custno(
-                existing_custnos,
-                blocked_codes=_load_blocked_subdetail_codes(),
-            )
-
+            next_custno = "0000" if self.crm_mode == "prospect" else _calculate_next_custno(
+                existing_custnos, blocked_codes=_load_blocked_subdetail_codes())
             if not next_custno:
                 return render(
                     request,
@@ -1178,21 +1199,36 @@ class CustomerCreateView(PlusLoginRequiredMixin, View):
             effective_mobile = raw_mobile or raw_phone
             effective_phone = raw_phone or raw_mobile
 
-            new_gsubdetailid = str(uuid.uuid4()).upper()
-            new_gcustomerid = str(uuid.uuid4()).upper()
+            new_gsubdetailid = None if self.crm_mode == "prospect" else str(uuid.uuid4()).upper()
+            new_gcustomerid = self.promoting_customer.gcustomerid if self.crm_mode == "promote" else str(uuid.uuid4()).upper()
             new_gc2g_id = str(uuid.uuid4()).upper()
             shamsi_date = jdatetime.date.today().strftime("%Y/%m/%d")
 
             with transaction.atomic(using="plus"):
-                # 1. First create Tblsubdetailgroup record
-                _create_customer_subdetail_group_record(
-                    gsubdetailid=new_gsubdetailid,
-                    custno=next_custno,
-                    custname=custname,
-                )
+                # Serialize number allocation with desktop/parallel writers on SQL Server.
+                if self.crm_mode != "prospect":
+                    connection = connections['plus']
+                    if connection.vendor in ('microsoft', 'mssql'):
+                        with connection.cursor() as cursor:
+                            cursor.execute('SELECT TOP (1) [SubDetailID] FROM [tblSubDetailGroup] WITH (TABLOCKX, HOLDLOCK)')
+                            cursor.fetchone()
+                            cursor.execute('SELECT TOP (1) [CustomerID] FROM [tblCustomer] WITH (TABLOCKX, HOLDLOCK)')
+                            cursor.fetchone()
+                    if self.crm_mode == "promote":
+                        locked = self._customers(include_prospects=True).select_for_update().get(pk=self.promoting_customer.pk)
+                        if locked.custtypecode != 1:
+                            raise ValidationError('این مشتری قبلاً تبدیل شده است؛ صفحه را تازه کنید.')
+                    next_custno = _calculate_next_custno(
+                        Tblcustomer.objects.using('plus').values_list('custno', flat=True),
+                        blocked_codes=_load_blocked_subdetail_codes())
+                    if not next_custno:
+                        raise ValidationError('ظرفیت کد مشتری تکمیل شده است.')
+                    _create_customer_subdetail_group_record(
+                        gsubdetailid=new_gsubdetailid, custno=next_custno, custname=custname)
+
 
                 # 2. Then create Tblcustomer record referencing GSubDetailID
-                new_customer = Tblcustomer.objects.using("plus").create(
+                new_customer = self._save_customer_record(
                     custno=next_custno,
                     custname=custname,
                     customername=custname,
@@ -1200,11 +1236,11 @@ class CustomerCreateView(PlusLoginRequiredMixin, View):
                     mobile=effective_mobile,
                     address=address,
                     status="1",
-                    salestatus=1,
+                    salestatus=0 if self.crm_mode == "prospect" else 1,
                     credit=0,
                     debit=0,
                     visitpriod=0,
-                    custtypecode=2,
+                    custtypecode=1 if self.crm_mode == "prospect" else 2,
                     customertypecode=2,
                     customertaxtype=3,
                     gprovinceid=final_province_id,
@@ -1215,7 +1251,8 @@ class CustomerCreateView(PlusLoginRequiredMixin, View):
                     createdby=created_by,
                     gsubdetailid=new_gsubdetailid,
                     gcustomerid=new_gcustomerid,
-                    gcompanyid=CUSTOMER_COMPANY_GID,
+                    gcompanyid=None if self.crm_mode == "prospect" else CUSTOMER_COMPANY_GID,
+                    gcrmindustryid="239548F6-5780-48AA-B588-63E646DA1541" if self.crm_mode == "prospect" else getattr(getattr(self, "promoting_customer", None), "gcrmindustryid", None),
                 )
 
                 customer_int_id = getattr(new_customer, "customerid", None)
@@ -1227,6 +1264,9 @@ class CustomerCreateView(PlusLoginRequiredMixin, View):
                         .first()
                     )
 
+                # Keep the same customer GUID and visit history during conversion.
+                if self.crm_mode == "promote":
+                    Customer2Group.objects.using('plus').filter(gcustomerid__in=variants([new_gcustomerid])).delete()
                 # 3. Link customer to CustomerGroup in Customer2Group
                 Customer2Group.objects.using("plus").create(
                     customergroupid=group.customergroupid,
@@ -1239,25 +1279,30 @@ class CustomerCreateView(PlusLoginRequiredMixin, View):
 
                 # 4. When visitor is chosen, add record to Visitortocustomer
                 if valid_visitor_gid:
-                    _create_visitor_to_customer_record(
-                        gcustomerid=new_gcustomerid,
-                        gvisitorid=valid_visitor_gid,
-                    )
+                    existing_link = Visitortocustomer.objects.using('plus').filter(gcustomerid__in=variants([new_gcustomerid]))
+                    if self.crm_mode == "promote" and existing_link.exists():
+                        existing_link.update(gvisitorid=valid_visitor_gid)
+                    else:
+                        _create_visitor_to_customer_record(
+                            gcustomerid=new_gcustomerid, gvisitorid=valid_visitor_gid)
 
             messages.success(
                 request,
                 f"مشتری «{custname}» با کد {next_custno} با موفقیت ثبت شد.",
                 fail_silently=True,
             )
+            if self.crm_mode:
+                return redirect('core:crm_customer', pk=new_gcustomerid)
             return redirect("core:customers")
 
         except Exception as exc:
+            logger.exception("Customer creation/conversion failed")
             return render(
                 request,
                 self.template_name,
                 self._build_form_context(
                     form_values=form_values,
-                    errors=[f"خطا در ثبت اطلاعات: {str(exc)}"],
+                    errors=exc.messages if isinstance(exc, ValidationError) else ["ثبت اطلاعات انجام نشد؛ لطفاً دوباره تلاش کنید."],
                     provinces=provinces,
                     cities=cities,
                 ),
@@ -5213,3 +5258,170 @@ class InventoryBalancesView(InventoryAccessMixin, View):
                     f"{row['name']} {row['code']}".translate(DIGITS)).lower()]
             context['balance_page'] = Paginator(rows, 30).get_page(request.GET.get('page'))
         return render(request, self.template_name, context)
+
+
+# CRM: reuse existing customer validation, geographic pickers and accounting helpers.
+class CRMPrivateResponseMixin:
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            response = super().dispatch(request, *args, **kwargs)
+        except DatabaseError:
+            logger.exception('CRM database operation failed')
+            if 'application/json' in request.headers.get('Accept', ''):
+                response = JsonResponse({'error': 'ارتباط با پایگاه داده برقرار نشد؛ دوباره تلاش کنید.'}, status=503)
+            else:
+                response = render(request, 'core/crm_error.html', status=503)
+        response['Cache-Control'] = 'private, no-store'
+        response['Vary'] = 'Cookie'
+        return response
+
+
+class CRMHomeView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, TemplateView):
+    template_name = 'core/crm_home.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        query = self.request.GET.get('q', '').strip()[:100]
+        tab = 'plans' if self.request.GET.get('tab') == 'plans' else 'reports'
+        context.update(query=query, tab=tab)
+        if tab == 'reports':
+            customers = self._customers(include_prospects=True).filter(Q(deleteddate__isnull=True) | Q(deleteddate=''))
+            for word in _name_key(query).split():
+                customers = customers.filter(Q(custname__icontains=word) |
+                    Q(custname__icontains=word.replace('ی', 'ي').replace('ک', 'ك')))
+            context['customer_page'] = Paginator(customers.only('gcustomerid', 'custname', 'custtypecode',
+                'mobile', 'custno').order_by('custname', 'customerid'), 24).get_page(self.request.GET.get('page'))
+        return context
+
+
+class CRMCustomerAccessMixin:
+    def crm_customer(self, pk):
+        return get_object_or_404(self._customers(include_prospects=True).filter(
+            Q(deleteddate__isnull=True) | Q(deleteddate='')), gcustomerid__iexact=str(pk))
+
+    def crm_salesperson(self):
+        visitor = resolve_visitor(self.request.plus_user)
+        if visitor is None or visitor.visitorid is None:
+            raise PermissionDenied('ثبت گزارش فقط برای حساب ویزیتور فعال با شناسه یکتا مجاز است.')
+        return visitor.visitorid
+
+
+class CRMCustomerView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, TemplateView):
+    template_name = 'core/crm_customer.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        customer = self.crm_customer(self.kwargs['pk'])
+        # Never fetch the binary column for the history list.
+        reports = Visitreports.objects.using('plus').filter(gcustomerid__in=variants([customer.gcustomerid])).defer('audiofile').order_by('-visitid')
+        visitor = resolve_visitor(self.request.plus_user)
+        context.update(customer=customer, report_page=Paginator(reports, 15).get_page(self.request.GET.get('page')),
+                       can_record=visitor is not None, crm_salesperson_id=visitor.visitorid if visitor else None)
+        return context
+
+
+class CRMProspectCreateView(CRMPrivateResponseMixin, CustomerCreateView):
+    crm_mode = 'prospect'
+
+
+class CRMCustomerPromoteView(CRMPrivateResponseMixin, CustomerCreateView, CRMCustomerAccessMixin):
+    crm_mode = 'promote'
+
+    def get(self, request, pk):
+        customer = self.crm_customer(pk)
+        if customer.custtypecode != 1:
+            return redirect('core:crm_customer', pk=customer.gcustomerid)
+        link = Visitortocustomer.objects.using('plus').filter(gcustomerid__in=variants([customer.gcustomerid])).first()
+        group = Customer2Group.objects.using('plus').filter(gcustomerid__in=variants([customer.gcustomerid])).first()
+        context = self._build_form_context(form_values=dict(custname=customer.custname, mobile=customer.mobile or '',
+            phone=customer.phone or '', address=customer.address or '', area_id=customer.gareageoghrafiid or '',
+            gprovinceid=customer.gprovinceid, gcityid=customer.gcityid,
+            selected_visitor_id=link.gvisitorid if link else '', selected_group_id=group.gcustomergroupid if group else ''))
+        return render(request, self.template_name, context)
+
+    def post(self, request, pk):
+        self.promoting_customer = self.crm_customer(pk)
+        if self.promoting_customer.custtypecode != 1:
+            return redirect('core:crm_customer', pk=self.promoting_customer.gcustomerid)
+        if request.POST.get('confirm_conversion') != 'yes':
+            raise PermissionDenied('تأیید تبدیل مشتری الزامی است.')
+        return super().post(request)
+
+
+class CRMVoiceUploadView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
+    def post(self, request, pk):
+        from .crm import validate_audio
+        customer = self.crm_customer(pk)
+        salesperson_id = self.crm_salesperson()
+        try:
+            request_size = int(request.META.get('CONTENT_LENGTH') or 0)
+        except ValueError:
+            return JsonResponse({'error': 'اندازه درخواست معتبر نیست.'}, status=400)
+        if request_size > settings.CRM_AUDIO_MAX_BYTES + 1024 * 1024:
+            return JsonResponse({'error': 'حجم فایل صوتی بیش از حد مجاز است.'}, status=413)
+        try:
+            data = validate_audio(request.FILES.get('audio'))
+        except ValidationError as exc:
+            return JsonResponse({'error': exc.messages[0]}, status=400)
+        date = jdatetime.date.fromgregorian(date=timezone.localdate()).strftime('%Y/%m/%d')
+        try:
+            report = Visitreports.objects.using('plus').create(gcustomerid=customer.gcustomerid,
+                salespersonid=salesperson_id, visitdate=date, audiofile=data, audiofilesize=len(data),
+                transcript=None, summary=None, processingstatus='pending', createdat=date)
+        except DatabaseError:
+            logger.exception('CRM report could not be saved')
+            return JsonResponse({'error': 'ذخیره گزارش انجام نشد؛ دوباره تلاش کنید.'}, status=503)
+        response = JsonResponse({'visitid': str(report.visitid),
+            'transcribe_url': reverse('core:crm_transcribe', kwargs={'pk':customer.gcustomerid, 'visitid':report.visitid})}, status=201)
+        response['Cache-Control'] = 'private, no-store'
+        return response
+
+
+class CRMTranscribeView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
+    def post(self, request, pk, visitid):
+        from .crm import transcribe, TranscriptionUnavailable
+        customer = self.crm_customer(pk)
+        salesperson_id = self.crm_salesperson()
+        reports = Visitreports.objects.using('plus').filter(gcustomerid__in=variants([customer.gcustomerid]),
+            visitid=visitid, salespersonid=salesperson_id)
+        report = get_object_or_404(reports.defer('audiofile'))
+        if report.transcript:
+            return JsonResponse({'transcript': report.transcript, 'visitid': str(visitid)})
+        # An atomic compare-and-set prevents parallel provider calls for one recording.
+        if not reports.filter(processingstatus__in=['pending', 'failed']).update(processingstatus='transcribing'):
+            return JsonResponse({'error': 'این صدا در حال تبدیل است؛ کمی بعد صفحه را تازه کنید.'}, status=409)
+        try:
+            data = reports.values_list('audiofile', flat=True).get()
+            text = transcribe(bytes(data))
+            reports.update(transcript=text, summary=None, processingstatus='pending')
+        except (TranscriptionUnavailable, ValidationError) as exc:
+            reports.update(processingstatus='failed')
+            message = exc.messages[0] if isinstance(exc, ValidationError) else str(exc)
+            return JsonResponse({'error': message, 'visitid': str(visitid)}, status=502)
+        except Exception:
+            reports.update(processingstatus='failed')
+            logger.error('CRM transcription/storage failed for report %s', visitid)
+            return JsonResponse({'error': 'پردازش گزارش انجام نشد؛ صدای ذخیره‌شده را دوباره پردازش کنید.'}, status=503)
+        response = JsonResponse({'transcript': text, 'visitid': str(visitid)})
+        response['Cache-Control'] = 'private, no-store'
+        return response
+
+
+class CRMReportAudioView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
+    def get(self, request, pk, visitid):
+        from .crm import audio_format
+        customer = self.crm_customer(pk)
+        report = get_object_or_404(Visitreports.objects.using('plus').only('audiofile'),
+            visitid=visitid, gcustomerid__in=variants([customer.gcustomerid]))
+        if not report.audiofile:
+            raise Http404()
+        data = bytes(report.audiofile)
+        try:
+            mime, _ = audio_format(data)
+        except ValidationError:
+            mime = 'application/octet-stream'
+        response = HttpResponse(data, content_type=mime)
+        response['Cache-Control'] = 'private, no-store'
+        response['X-Content-Type-Options'] = 'nosniff'
+        response['Content-Disposition'] = 'inline; filename="visit-audio"'
+        return response

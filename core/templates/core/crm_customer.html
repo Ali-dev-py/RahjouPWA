@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static i18n_extras %}
+{% block title %}گزارش بازدید {{ customer.custname }} | رهجو{% endblock %}
+{% block body_class %}app-body page-crm has-bottom-nav{% endblock %}
+{% block content %}
+{% include "partials/_app_header.html" with heading="گزارش بازدید" back_url_name="core:crm_home" %}
+<main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
+    <section class="crm-profile mb-3"><div class="d-flex align-items-center gap-2"><span class="crm-avatar material-symbols-outlined" aria-hidden="true">person</span><div><h1 class="h5 fw-bold mb-1">{{ customer.custname }}</h1><span class="small">{% if customer.custtypecode == 1 %}مشتری بالقوه{% else %}مشتری{% endif %} · {{ customer.mobile|default:customer.phone|default:'—'|persian_digits }}</span></div></div>
+    {% if customer.custtypecode == 1 %}<a class="btn btn-light w-100 mt-3 fw-semibold" href="{% url 'core:crm_promote' pk=customer.gcustomerid %}">تبدیل به مشتری</a>{% endif %}</section>
+    {% if can_record %}
+    <section class="crm-recorder mb-4" data-crm-recorder data-upload-url="{% url 'core:crm_voice_upload' pk=customer.gcustomerid %}">
+        <h2 class="h6 fw-bold">گزارش صوتی جدید</h2><p class="small text-secondary">صدای خود را ضبط و پیش از ارسال گوش کنید؛ با ذخیره، صدا برای تبدیل به متن ارسال می‌شود.</p>
+        <form hidden>{% csrf_token %}</form>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><button class="btn crm-record-button" type="button" data-record><span class="material-symbols-outlined" aria-hidden="true">mic</span>شروع ضبط</button><button class="btn btn-danger" type="button" data-stop hidden>پایان ضبط</button><span data-timer class="small text-secondary" aria-live="off">۰۰:۰۰</span></div>
+        <label class="small text-secondary d-block mb-1" for="crm-audio-file">یا انتخاب فایل صوتی · حداکثر ۱۰ مگابایت</label><input class="form-control form-control-sm mb-3" id="crm-audio-file" type="file" accept="audio/webm,audio/ogg,audio/wav,audio/mpeg,audio/mp4,.m4a,.mp3,.wav,.ogg,.webm" data-audio-file>
+        <audio class="w-100 mb-2" controls preload="none" data-audio-preview hidden></audio>
+        <button class="btn btn-primary w-100" type="button" data-save disabled>ذخیره و تبدیل به متن</button>
+        <div class="crm-processing mt-3" data-busy hidden><span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span><span>در حال ذخیره و تبدیل صدا…</span></div>
+        <p class="small mt-2 mb-0" data-recorder-status role="status" aria-live="polite"></p>
+        <div class="crm-transcript mt-3" data-new-transcript hidden></div>
+    </section>
+    {% else %}<p class="alert alert-info small">ثبت صدا نیازمند حساب ویزیتور فعال است. سوابق مشتری در پایین قابل مشاهده است.</p>{% endif %}
+    <h2 class="h6 fw-bold mb-3">تاریخچه بازدیدها</h2>
+    <div class="d-grid gap-3">
+    {% for report in report_page %}
+    <article class="crm-log" data-report-row>
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2"><strong class="small">{{ report.visitdate|persian_digits }}</strong><span class="crm-log-id">گزارش {{ report.visitid|persian_digits }}</span></div>
+        {% if report.summary %}<p class="crm-transcript mb-2">{{ report.summary }}</p>{% elif report.transcript %}<p class="crm-transcript mb-2">{{ report.transcript }}</p>{% else %}<p class="small text-secondary" data-report-status>{% if report.processingstatus == 'transcribing' %}در حال تبدیل صدا{% elif report.processingstatus == 'failed' %}صدا ذخیره شده؛ تبدیل انجام نشد{% else %}صدا ذخیره شده؛ در انتظار تبدیل{% endif %}</p>{% endif %}
+        <audio class="w-100" controls preload="none" src="{% url 'core:crm_report_audio' pk=customer.gcustomerid visitid=report.visitid %}"></audio>
+        {% if can_record and report.salespersonid == crm_salesperson_id and not report.transcript and report.processingstatus != 'transcribing' %}<button class="btn btn-sm btn-outline-primary mt-2" type="button" data-retry-url="{% url 'core:crm_transcribe' pk=customer.gcustomerid visitid=report.visitid %}">تبدیل صدای ذخیره‌شده</button>{% endif %}
+    </article>
+    {% empty %}<div class="crm-empty"><span class="material-symbols-outlined" aria-hidden="true">history</span><p class="mt-2 mb-0 small">اولین گزارش بازدید این مشتری را ثبت کنید.</p></div>{% endfor %}
+    </div>
+    {% if report_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="صفحه‌بندی گزارش‌ها">{% if report_page.has_previous %}<a class="btn btn-light" href="?page={{ report_page.previous_page_number }}">جدیدتر</a>{% endif %}<span class="small">{{ report_page.number|persian_digits }} از {{ report_page.paginator.num_pages|persian_digits }}</span>{% if report_page.has_next %}<a class="btn btn-primary" href="?page={{ report_page.next_page_number }}">قدیمی‌تر</a>{% endif %}</nav>{% endif %}
+</div></main>
+{% include "partials/_bottom_nav.html" %}
+{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/crm.js' %}?v=1" defer></script>{% endblock %}
