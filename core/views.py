@@ -80,7 +80,7 @@ def _document_branch_options():
         return []
 
 
-def _document_filters(request, context, key, limit=150):
+def _document_filters(request, context, key, limit=150, include_unbranched_openings=False):
     rows = context[key]
     context["area_options"] = sorted(
         {r["area_id"]: r["area_name"] for r in rows if r["area_id"]}.items(),
@@ -96,7 +96,9 @@ def _document_filters(request, context, key, limit=150):
     context["selected_visitor"] = visitor
     context[key] = [r for r in rows if (not area or r["area_id"] == area)
                     and (not visitor or r["visitor_name"] == visitor)
-                    and (not branch or r.get("branch_id", "") == branch)][:limit]
+                    and (not branch or r.get("branch_id", "") == branch
+                         or (include_unbranched_openings and r.get("is_opening")
+                             and not r.get("branch_id")))][:limit]
 
 
 # MIXINS
@@ -4882,7 +4884,7 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
                 query.pop('branch', None)
                 query.pop('visitor', None)
             self.request.GET = query
-            _document_filters(self.request, context, 'due_rows', limit=None)
+            _document_filters(self.request, context, 'due_rows', limit=None, include_unbranched_openings=True)
             candidates = context.pop('due_rows')
             context['customer_names'] = sorted({r['customer_name'] for r in candidates})
             from .payment_dues import customer_search_key

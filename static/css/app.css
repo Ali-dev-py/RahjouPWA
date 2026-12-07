@@ -1413,3 +1413,19 @@ textarea {
     .home-dues-summary__count { justify-self:start; }
     .home-dues-summary__icon { width:2rem; height:2rem; font-size:1.2rem; }
 }
+
+/* Dues actions: balanced RTL pagination and a quiet but distinct reset control. */
+.page-dues .dues-filters__reset { display:inline-flex; align-items:center; justify-content:center; gap:.3rem; color:#8b3e28; background:#fff3ed; border:1px solid #edc7b8; }
+.page-dues .dues-filters__reset:hover { background:#ffe5d8; color:#712b19; border-color:#cf957d; }
+.dues-filters__reset .material-symbols-outlined { font-size:1.2rem; }
+.dues-pagination { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:.65rem; padding:.6rem; border-radius:1rem; background:#fff; box-shadow:0 3px 14px rgb(30 50 80 / 5%); }
+.dues-pagination__button { display:inline-flex; align-items:center; justify-content:center; gap:.25rem; min-height:2.75rem; padding:.45rem .65rem; border-radius:.75rem; font-size:.85rem; font-weight:600; }
+.dues-pagination__previous { color:#345991; background:#edf3fc; border:1px solid #dbe6f6; }
+.dues-pagination__previous:hover { background:#dce9fb; color:#214376; }
+.dues-pagination__next { background:#245bcc; color:#fff; border:1px solid #245bcc; box-shadow:0 2px 6px rgb(36 91 204 / 15%); }
+.dues-pagination__next:hover { background:#1948ab; color:#fff; }
+.dues-pagination__button .material-symbols-outlined { font-size:1.2rem; }
+.dues-pagination__position { display:flex; align-items:center; gap:.25rem; font-size:.8rem; color:#64748b; white-space:nowrap; }
+.dues-pagination__position strong { display:grid; place-items:center; min-width:1.75rem; height:1.75rem; border-radius:.5rem; background:#eef3fc; color:#234f9c; }
+.dues-pagination .is-disabled { opacity:.45; box-shadow:none; cursor:default; }
+.page-dues .dues-filters__reset:focus-visible, .dues-pagination a:focus-visible { outline:3px solid #245bcc; outline-offset:3px; }

@@ -56,7 +56,7 @@
     {% endif %}
         </div>
     </details>
-    <div class="d-flex gap-2 dues-filters__actions"><button class="btn btn-primary flex-grow-1" type="submit">اعمال فیلتر</button><a class="btn btn-outline-secondary" data-reset-filters href="{% url 'core:payment_dues' %}?filters_reset=1">بازنشانی</a></div>
+    <div class="d-flex gap-2 dues-filters__actions"><button class="btn btn-primary flex-grow-1" type="submit">اعمال فیلتر</button><a class="btn dues-filters__reset" data-reset-filters href="{% url 'core:payment_dues' %}?filters_reset=1" aria-label="بازنشانی همه فیلترهای سررسید"><span class="material-symbols-outlined" aria-hidden="true">restart_alt</span><span>بازنشانی</span></a></div>
 </form>
 {% if payment_error %}<p class="alert alert-warning" role="alert">{{ payment_error }}</p>{% else %}
 <section class="row g-2 mb-3" aria-label="خلاصه بدهی فاکتورهای فیلترشده">
@@ -79,7 +79,13 @@
 </article>
 {% empty %}<p class="alert alert-light">بدهی با این فیلترها یافت نشد.</p>{% endfor %}
 </div>
-{% if due_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="صفحه‌بندی فاکتورها">{% if due_page.has_previous %}<a class="btn btn-light" href="?{{ pagination_query }}&amp;page={{ due_page.previous_page_number }}">قبلی</a>{% endif %}<span class="small">{{ due_page.number|persian_digits }} از {{ due_page.paginator.num_pages|persian_digits }}</span>{% if due_page.has_next %}<a class="btn btn-light" href="?{{ pagination_query }}&amp;page={{ due_page.next_page_number }}">بعدی</a>{% endif %}</nav>{% endif %}
+{% if due_page.has_other_pages %}
+<nav class="dues-pagination mt-3" aria-label="صفحه‌بندی سررسیدها">
+    {% if due_page.has_previous %}<a class="btn dues-pagination__button dues-pagination__previous" rel="prev" href="?{{ pagination_query }}&amp;page={{ due_page.previous_page_number }}"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span><span>قبلی</span></a>{% else %}<span class="btn dues-pagination__button dues-pagination__previous is-disabled" aria-disabled="true"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span><span>قبلی</span></span>{% endif %}
+    <span class="dues-pagination__position" aria-current="page"><strong>{{ due_page.number|persian_digits }}</strong><span>از {{ due_page.paginator.num_pages|persian_digits }}</span></span>
+    {% if due_page.has_next %}<a class="btn dues-pagination__button dues-pagination__next" rel="next" href="?{{ pagination_query }}&amp;page={{ due_page.next_page_number }}"><span>بعدی</span><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></a>{% else %}<span class="btn dues-pagination__button dues-pagination__next is-disabled" aria-disabled="true"><span>بعدی</span><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></span>{% endif %}
+</nav>
+{% endif %}
 {% endif %}
 </div></main>{% include "partials/_bottom_nav.html" %}
 {% endblock %}
