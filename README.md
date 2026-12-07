@@ -62,7 +62,7 @@ those SQL Server tables. Do not commit credentials or local environment files.
 - Sales/commission reporting and print/PDF layouts.
 - Customer transaction history, region and province/city information.
 - Inventory receipts, outgoing stock orders and warehouse product balances.
-- Factor payment schedules and visitor-only **in-app** reminders (not background Push).
+- FIFO factor/opening-balance dues with role-scoped totals (no Push notifications).
 - Per-tab filter persistence across navigation.
 
 Feature-specific mappings and caveats are documented in `docs/`.
@@ -96,3 +96,19 @@ verify affected workflows in staging against SQL Server. Existing desktop-system
 integration, triggers, transaction locks and mobile browser behavior require
 live-environment validation. Runtime assets, domain services and mapping
 documentation are retained; no database data was deleted by the cleanup.
+
+### Dashboard dues performance
+
+The compact home card loads `/dashboard/dues-summary/` after the page renders.
+The authenticated endpoint reuses the same FIFO service as the full dues list;
+only its two summary values are cached for 60 seconds per user identity, role and
+local day. Database errors are not cached, and the card offers retry and a direct
+link to the full list. The JSON response is private/no-store and excluded from
+service-worker caching. Cache hits can be up to one minute behind accounting
+changes; the full dues page is not summary-cached. Django's default local-memory
+cache is per worker; configure a shared Django cache if cross-worker reuse is needed.
+
+Requirements contain only direct runtime dependencies (including the SQL Server
+ODBC adapter); their transitive dependencies are resolved by pip. Unused reporting,
+image-processing, REST and third-party PWA packages were removed after checking
+imports and configuration. The project's own manifest and service worker remain.

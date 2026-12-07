@@ -188,3 +188,44 @@ document.addEventListener("DOMContentLoaded", () => {
     setupPasswordToggles();
     setupDocumentTypeSwitch();
 });
+
+
+// Dues totals must not block initial dashboard rendering or be stored in browser caches.
+(() => {
+    'use strict';
+    const card = document.querySelector('[data-dues-summary-url]');
+    if (!card) return;
+    const status = card.querySelector('[data-dues-status]');
+    const retry = card.querySelector('[data-dues-retry]');
+    const persian = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '٬').replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    let pending = false;
+    async function load() {
+        if (pending) return;
+        pending = true;
+        card.setAttribute('aria-busy', 'true');
+        status.hidden = false;
+        status.textContent = 'در حال دریافت خلاصه…';
+        retry.hidden = true;
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 30000);
+        try {
+            const response = await fetch(card.dataset.duesSummaryUrl, {credentials:'same-origin', cache:'no-store', signal:controller.signal});
+            if (!response.ok || response.redirected) throw new Error('Summary unavailable');
+            const data = await response.json();
+            if (!/^\d+$/.test(data.due_total) || !Number.isInteger(data.unpaid_factor_count) || data.unpaid_factor_count < 0) throw new Error('Invalid summary');
+            card.querySelector('[data-dues-amount]').textContent = persian(data.due_total);
+            card.querySelector('[data-dues-count]').textContent = persian(data.unpaid_factor_count);
+            status.textContent = '';
+            status.hidden = true;
+        } catch (_) {
+            status.textContent = 'خلاصه دریافت نشد؛ مشاهده سررسیدها از طریق کارت امکان‌پذیر است.';
+            retry.hidden = false;
+        } finally {
+            window.clearTimeout(timeout);
+            card.setAttribute('aria-busy', 'false');
+            pending = false;
+        }
+    }
+    retry.addEventListener('click', load);
+    load();
+})();

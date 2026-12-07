@@ -20,7 +20,7 @@ from django.shortcuts import redirect, render, get_object_or_404
 from django.db import DatabaseError, connections, transaction
 from django.test.testcases import DatabaseOperationForbidden
 from django.urls import reverse
-from django.http import FileResponse, HttpRequest, HttpResponse, Http404
+from django.http import FileResponse, HttpRequest, HttpResponse, Http404, JsonResponse
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
 from django.core.paginator import Paginator
@@ -264,11 +264,6 @@ class DashboardView(PlusLoginRequiredMixin, TemplateView):
         except DatabaseError:
             context['activity_error'] = "دریافت فعالیت‌های اخیر ممکن نشد."
             context['recent_activities'] = []
-        from .payment_dues import payment_schedule, due_summary
-        try:
-            context['payment_summary'] = due_summary(payment_schedule(self.request.plus_user))
-        except DatabaseError:
-            context['payment_error'] = 'دریافت سررسیدها ممکن نشد؛ لطفاً دوباره تلاش کنید.'
         return context
 
     def _load_recent_activities(self):
@@ -308,6 +303,24 @@ class DashboardView(PlusLoginRequiredMixin, TemplateView):
                 **get_status_style(status_name),
             })
         return activities
+
+
+class DashboardDuesSummaryView(PlusLoginRequiredMixin, View):
+    """Load the small, user-scoped dues payload independently of dashboard HTML."""
+    def get(self, request):
+        from .payment_dues import cached_due_summary
+        from decimal import ROUND_HALF_UP
+        try:
+            summary = cached_due_summary(request.plus_user)
+            response = JsonResponse({
+                'due_total': str(summary['due_total'].quantize(Decimal('1'), rounding=ROUND_HALF_UP)),
+                'unpaid_factor_count': summary['unpaid_factor_count'],
+            })
+        except DatabaseError:
+            logger.exception('Dashboard dues summary unavailable')
+            response = JsonResponse({'error': 'دریافت خلاصه سررسید ممکن نشد.'}, status=503)
+        response['Cache-Control'] = 'private, no-store'
+        return response
 
 
 class IncomeReportView(PlusLoginRequiredMixin, TemplateView):

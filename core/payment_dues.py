@@ -36,18 +36,22 @@ def payment_schedule(user, include_filters=False, as_of=None):
     as_of = today
     restricted = is_visitor(user)
     masters = list(Salefactormaster.objects.using('plus').filter(
-        Q(deleteddate__isnull=True) | Q(deleteddate='')))
+        Q(deleteddate__isnull=True) | Q(deleteddate='')).only(
+            'gsalefactormasterid', 'gcustomerid', 'salefactordate', 'salefactorstatuscode',
+            'salefactormasterid', 'discount', 'creditduration', 'gbranchid', 'salefactorno',
+            'gvisitorid', 'gsubdetailid5'))
     def existed(master):
         try:
             return parse_date(master.salefactordate) <= today
         except (ValueError, TypeError):
             return True
     masters = [master for master in masters if existed(master)]
-    visitors, integers, subdetails = visitor_directory()
-    assignments = factor_attribution(masters, visitors, integers, subdetails)
-    customer_visitors = {}
-    for link in Visitortocustomer.objects.using('plus').all():
-        customer_visitors[guid(link.gcustomerid)] = guid(link.gvisitorid)
+    visitors, assignments, customer_visitors = {}, {}, {}
+    if restricted or include_filters:
+        visitors, integers, subdetails = visitor_directory()
+        assignments = factor_attribution(masters, visitors, integers, subdetails)
+        for link in Visitortocustomer.objects.using('plus').all():
+            customer_visitors[guid(link.gcustomerid)] = guid(link.gvisitorid)
     opening_customers = None
     visible = None
     if restricted:
@@ -71,9 +75,11 @@ def payment_schedule(user, include_filters=False, as_of=None):
     customer_rows = []
     if restricted:
         for chunk in guid_batches(customer_ids):
-            customer_rows.extend(Tblcustomer.objects.using('plus').filter(gcustomerid__in=chunk))
+            customer_rows.extend(Tblcustomer.objects.using('plus').filter(gcustomerid__in=chunk).only(
+                'gcustomerid', 'custname', 'gsubdetailid', 'gareageoghrafiid'))
     else:
-        customer_rows = Tblcustomer.objects.using('plus').all()
+        customer_rows = Tblcustomer.objects.using('plus').only(
+            'gcustomerid', 'custname', 'gsubdetailid', 'gareageoghrafiid')
     for customer in customer_rows:
         key = guid(customer.gcustomerid)
         customers[key] = customer.custname
@@ -93,7 +99,8 @@ def payment_schedule(user, include_filters=False, as_of=None):
                                  branch_id=guid(master.gbranchid))
     rows = []
     for chunk in guid_batches(by_id):
-        for installment in Salefactorghest.objects.using('plus').filter(gsalefactormasterid__in=chunk):
+        for installment in Salefactorghest.objects.using('plus').filter(gsalefactormasterid__in=chunk).only(
+                'gsalefactormasterid', 'ghestprice', 'gsalefactorghestid', 'ghestno', 'shghestdate'):
             master = by_id.get(guid(installment.gsalefactormasterid))
             if master:
                 rows.append(installment_row(installment, master,
@@ -253,3 +260,18 @@ def due_summary(schedule):
     factors = factor_sections(schedule['rows'])
     return dict(due_total=sum((r['due_remaining'] for r in factors + schedule['opening_rows']), Decimal(0)),
                 unpaid_factor_count=sum(r['remaining'] > 0 for r in factors))
+
+
+def cached_due_summary(user):
+    """Reuse FIFO, caching only two totals for at most a minute per user/day."""
+    import hashlib
+    import json
+    from django.core.cache import cache
+    today = jdatetime.date.fromgregorian(date=timezone.localdate())
+    identity = json.dumps([str(getattr(user, field, '') or '') for field in ('gucode', 'uname', 'utitle')], ensure_ascii=True)
+    key = 'dashboard-dues:v1:' + today.isoformat() + ':' + hashlib.sha256(identity.encode()).hexdigest()
+    summary = cache.get(key)
+    if summary is None:
+        summary = due_summary(payment_schedule(user, as_of=today))
+        cache.set(key, summary, timeout=60)
+    return summary
