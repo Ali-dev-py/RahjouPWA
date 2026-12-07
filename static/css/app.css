@@ -1329,7 +1329,6 @@ textarea {
 .customer-province-badge { color: #3456a0; background: #edf2ff; }
 .customer-city-badge { color: #146a57; background: #e8f5ee; }
 
-.payment-due-card { border-radius: 1rem; box-shadow: 0 3px 14px rgb(30 50 80 / 5%); border-inline-start: 3px solid #a2b8de !important; }
 :is(.page-inventory, .page-sales) .inventory-action--balances { color: #3456a0; background: linear-gradient(115deg, #fff, #edf2ff); border-color: #d9e2fb; }
 
 .page-customer-detail .customer-tx-card--pay.customer-tx-card--void { border-inline-start: 0.25rem solid #b42332 !important; background-color: #fff7f7; }
@@ -1396,8 +1395,21 @@ textarea {
     .dues-filters .form-select { padding-inline-start:.45rem; }
 }
 
-.home-dues-summary { display:flex; align-items:center; gap:.75rem; padding:1rem; border-radius:1rem; background:#fff0e6; border:1px solid #f2c9b7; color:#923b18; box-shadow:0 3px 12px rgb(30 50 80 / 4%); }
+.home-dues-summary { display:flex; align-items:center; gap:.65rem; padding:.75rem; border-radius:1rem; background:#fff0e6; border:1px solid #f2c9b7; color:#923b18; box-shadow:0 3px 12px rgb(30 50 80 / 4%); }
 .home-dues-summary:hover { color:#742b10; background:#ffe8da; }
 .home-dues-summary:focus-visible { outline:3px solid #245bcc; outline-offset:3px; }
 .home-dues-summary__icon { display:grid; place-items:center; flex-shrink:0; width:2.5rem; height:2.5rem; border-radius:.75rem; background:#fff; }
 .home-dues-summary strong { overflow-wrap:anywhere; }
+
+.home-dues-summary__body { flex:1; min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.2rem .5rem; }
+.home-dues-summary__label { grid-column:1/-1; font-size:.75rem; }
+.home-dues-summary__amount { font-size:1.1rem; line-height:1.5; }
+.home-dues-summary__amount small { font-size:.7rem; font-weight:400; }
+.home-dues-summary__count { font-size:.7rem; padding:.2rem .45rem; border-radius:.5rem; background:#fff; white-space:nowrap; }
+.home-dues-summary__arrow { font-size:1.15rem; }
+@media (max-width:380px) {
+    .home-dues-summary { gap:.4rem; padding:.65rem; }
+    .home-dues-summary__body { grid-template-columns:minmax(0,1fr); }
+    .home-dues-summary__count { justify-self:start; }
+    .home-dues-summary__icon { width:2rem; height:2rem; font-size:1.2rem; }
+}

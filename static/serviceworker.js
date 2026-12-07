@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "rahjou-shell-v11";
+const CACHE_NAME = "rahjou-shell-v12";
 const CORE_ASSETS = [
     "/",
     "/?source=pwa",
@@ -98,6 +98,11 @@ self.addEventListener("fetch", (event) => {
 
     const url = new URL(request.url);
     if (!url.protocol.startsWith("http")) {
+        return;
+    }
+
+    // Financial JSON is private; never put it in the offline navigation cache.
+    if (url.origin === self.location.origin && url.pathname === "/dashboard/dues-summary/") {
         return;
     }
 

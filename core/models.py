@@ -1337,7 +1337,8 @@ class Salefactorghest(models.Model):
 
 
 class Tbldaryaft(models.Model):
-    daryaftid = models.AutoField(db_column='DaryaftID')
+    # Read-only unmanaged table: GDaryaftID is the ORM primary key.
+    daryaftid = models.IntegerField(db_column='DaryaftID')
     regdate = models.CharField(db_column='RegDate', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
     daryaftno = models.CharField(db_column='DaryaftNo', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
     daryaftdate = models.CharField(db_column='DaryaftDate', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
