@@ -1395,7 +1395,6 @@ class Daryaftkind(models.Model):
         db_table = 'DaryaftKind'
 
 
-
 class Visitreports(models.Model):
     visitid = models.BigAutoField(db_column='VisitId', primary_key=True)
     gcustomerid = models.CharField(db_column='GCustomerId', max_length=36)
