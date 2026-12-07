@@ -1395,3 +1395,9 @@ textarea {
     .dues-filters { padding:.75rem !important; }
     .dues-filters .form-select { padding-inline-start:.45rem; }
 }
+
+.home-dues-summary { display:flex; align-items:center; gap:.75rem; padding:1rem; border-radius:1rem; background:#fff0e6; border:1px solid #f2c9b7; color:#923b18; box-shadow:0 3px 12px rgb(30 50 80 / 4%); }
+.home-dues-summary:hover { color:#742b10; background:#ffe8da; }
+.home-dues-summary:focus-visible { outline:3px solid #245bcc; outline-offset:3px; }
+.home-dues-summary__icon { display:grid; place-items:center; flex-shrink:0; width:2.5rem; height:2.5rem; border-radius:.75rem; background:#fff; }
+.home-dues-summary strong { overflow-wrap:anywhere; }

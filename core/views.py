@@ -264,10 +264,9 @@ class DashboardView(PlusLoginRequiredMixin, TemplateView):
         except DatabaseError:
             context['activity_error'] = "دریافت فعالیت‌های اخیر ممکن نشد."
             context['recent_activities'] = []
-        from .payment_dues import payment_schedule
+        from .payment_dues import payment_schedule, due_summary
         try:
-            schedule = payment_schedule(self.request.plus_user)
-            context['payment_reminders'] = schedule['reminders']
+            context['payment_summary'] = due_summary(payment_schedule(self.request.plus_user))
         except DatabaseError:
             context['payment_error'] = 'دریافت سررسیدها ممکن نشد؛ لطفاً دوباره تلاش کنید.'
         return context
@@ -4862,7 +4861,7 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
         context['order'] = order if order in ('debt', 'overdue', 'age') else 'debt'
         try:
             schedule = payment_schedule(self.request.plus_user, include_filters=True, as_of=reference)
-            context['due_rows'] = [r for r in factor_sections(schedule['rows']) if r['remaining'] > 0]
+            context['due_rows'] = [r for r in factor_sections(schedule['rows']) if r['remaining'] > 0] + schedule['opening_rows']
             # Hidden role filters cannot be reintroduced through a crafted URL.
             query = self.request.GET.copy()
             query.pop('area', None)
@@ -4886,7 +4885,8 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
             params.pop('page', None)
             params.pop('calendar_date', None)
             params['as_of'] = context['as_of']
-            context.update(pagination_query=params.urlencode(), factor_count=len(rows),
+            context.update(pagination_query=params.urlencode(), factor_count=sum(not r.get('is_opening') for r in rows),
+                           opening_count=sum(bool(r.get('is_opening')) for r in rows),
                            due_page=Paginator(rows, 20).get_page(self.request.GET.get('page')))
         except DatabaseError:
             context['payment_error'] = 'دریافت سررسیدها ممکن نشد؛ لطفاً دوباره تلاش کنید.'
