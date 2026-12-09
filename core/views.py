@@ -2108,6 +2108,29 @@ def _normalize_persian_status_text(text):
     return cleaned
 
 
+def _sales_status_tabs(statuses, code_field, name_field, prefactor=False):
+    """Limit navigation labels without changing status maps or stored document codes."""
+    from .transaction_styling import normalized_text
+    def key(value):
+        return normalized_text(str(value or '')).replace('ي', 'ی').replace('ك', 'ک').replace('ئ', 'ی').replace('أ', 'ا').replace('إ', 'ا')
+    groups = [
+        ('ثبت شده', ('ثبت شده',)),
+        ('تائید شده', ('تایید شده', 'تأیید شده', 'تایید', 'تأیید')),
+    ]
+    groups += ([('حواله انبار', ('حواله انبار', 'تبدیل به حواله انبار')),
+                ('فاکتور فروش', ('فاکتور فروش', 'تبدیل به فاکتور فروش'))] if prefactor else
+               [('تبدیل به پیش فاکتور', ('تبدیل به پیش فاکتور', 'تبدیل به پیشفاکتور')),
+                ('در حال پیگیری', ('در حال پیگیری', 'پیگیری'))])
+    tabs = []
+    for label, aliases in groups:
+        matches = {key(alias) for alias in aliases}
+        for status in statuses:
+            if key(getattr(status, name_field)) in matches:
+                tabs.append({'code': getattr(status, code_field), 'name': label})
+                break
+    return tabs
+
+
 def _is_sabt_shode_status(status_name):
     """Return True strictly when a Sale Request status represents 'ثبت شده'."""
     return _normalize_persian_status_text(status_name) == "ثبتشده"
@@ -2661,7 +2684,7 @@ class SaleRequestListView(PlusLoginRequiredMixin, TemplateView):
             )
 
         context["sale_requests"] = sale_requests
-        context["statuses"] = statuses
+        context["statuses"] = _sales_status_tabs(statuses, "salerequeststatuscode", "salerequeststatusname")
         context["current_status"] = status_filter
         context["query"] = query
         _document_filters(self.request, context, "sale_requests")
@@ -4209,7 +4232,7 @@ class PreFactorListView(PlusLoginRequiredMixin, TemplateView):
             )
 
         context["pre_factors"] = pre_factors
-        context["statuses"] = statuses
+        context["statuses"] = _sales_status_tabs(statuses, "prefactordetailstatuscode", "prefactordetailstatusname", prefactor=True)
         context["current_status"] = status_filter
         context["query"] = query
         _document_filters(self.request, context, "pre_factors")
