@@ -1458,3 +1458,38 @@ textarea {
 .page-crm a:focus-visible, .page-crm button:focus-visible { outline:3px solid #7957bc; outline-offset:3px; }
 .app-bottom-nav__link { min-width:0; }
 @media (max-width:380px) { .app-bottom-nav__link { font-size:.65rem; } .crm-customer-row { padding:.65rem; gap:.4rem; } }
+
+/* CRM conversation and fixed, hold-to-record voice composer. */
+.crm-chat-page { background:#f0edf6; }
+.crm-chat-page .app-main { padding-bottom:19rem; }
+.crm-chat-profile { display:flex; gap:.65rem; align-items:center; padding:.8rem; background:#fff; border-radius:1rem; margin-bottom:1rem; }
+.crm-chat-messages { display:flex; flex-direction:column; gap:.8rem; }
+.crm-chat-message { width:90%; align-self:flex-end; padding:.8rem; background:#fff; border-radius:1rem 1rem .2rem 1rem; box-shadow:0 2px 8px rgb(45 25 80 / 5%); overflow-wrap:anywhere; }
+.crm-chat-message--own { align-self:flex-start; background:#e1f4eb; border-radius:1rem 1rem 1rem .2rem; }
+.crm-summary-button { display:block; width:100%; border:0; padding:0; background:none; color:#263e38; text-align:start; font:inherit; }
+.crm-chat-text { display:block; white-space:pre-wrap; line-height:1.9; font-size:.9rem; }
+.crm-chat-listen { display:flex; align-items:center; gap:.25rem; color:#397866; font-size:.7rem; margin-top:.45rem; }
+.crm-chat-listen .material-symbols-outlined { font-size:1.1rem; }
+.crm-chat-meta { text-align:end; color:#6e807b; font-size:.65rem; margin-top:.4rem; }
+.crm-chat-empty { text-align:center; padding:2rem; color:#7b6a94; font-size:.85rem; }
+.crm-composer { position:fixed; inset-inline:0; bottom:calc(var(--rahjou-nav-height) + env(safe-area-inset-bottom, 0px)); z-index:1020; padding:.5rem .75rem; background:#fff; border-top:1px solid #ded7e9; box-shadow:0 -3px 16px rgb(40 25 70 / 6%); }
+.crm-composer__inner { max-width:40rem; margin:auto; }
+.crm-composer__status { display:flex; align-items:center; gap:.5rem; min-height:2rem; font-size:.72rem; color:#746582; }
+.crm-composer__status [data-recorder-status] { flex:1; }
+.crm-composer__actions { display:flex; align-items:center; gap:.5rem; }
+.crm-circle { width:2.75rem; height:2.75rem; border:0; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; background:#eee9f6; color:#69469c; cursor:pointer; }
+.crm-circle:disabled { opacity:.4; cursor:default; }
+.crm-mic { background:#7853b5; color:#fff; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.crm-mic.is-recording { background:#cc445e; box-shadow:0 0 0 .3rem #fde2e8; }
+.crm-send { margin-inline-start:auto; background:#20866b; color:#fff; }
+.crm-send .material-symbols-outlined { transform:rotate(180deg); }
+.crm-draft { display:flex; align-items:center; gap:.5rem; background:#f4f0fa; padding:.35rem; border-radius:2rem; margin-bottom:.5rem; }
+.crm-draft input, .crm-voice-player input { width:100%; min-width:0; accent-color:#7853b5; direction:ltr; }
+.crm-voice-dialog { width:min(25rem,calc(100% - 2rem)); border:0; border-radius:1.3rem; padding:1.1rem; color:#493564; box-shadow:0 12px 60px #23152d44; }
+.crm-voice-dialog::backdrop { background:#241d36aa; backdrop-filter:blur(3px); }
+.crm-voice-player { display:flex; align-items:center; gap:.75rem; padding:1rem; background:#f1eafa; border-radius:1rem; }
+.crm-voice-player > div { min-width:0; }
+.crm-wave { overflow:hidden; white-space:nowrap; color:#9b7bc9; letter-spacing:.15rem; height:1.7rem; }
+.crm-speed { border:0; border-radius:.4rem; background:#dfd1ef; color:#513371; font-size:.7rem; padding:.1rem .45rem; }
+.crm-chat-page button:focus-visible { outline:3px solid #8864bf; outline-offset:3px; }
+@media (prefers-reduced-motion:reduce) { .crm-chat-page * { scroll-behavior:auto !important; } }
