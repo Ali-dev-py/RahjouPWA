@@ -1472,7 +1472,7 @@ textarea {
 .crm-chat-listen .material-symbols-outlined { font-size:1.1rem; }
 .crm-chat-meta { text-align:end; color:#6e807b; font-size:.65rem; margin-top:.4rem; }
 .crm-chat-empty { text-align:center; padding:2rem; color:#7b6a94; font-size:.85rem; }
-.crm-composer { position:fixed; inset-inline:0; bottom:calc(var(--rahjou-nav-height) + env(safe-area-inset-bottom, 0px)); z-index:1020; padding:.5rem .75rem; background:#fff; border-top:1px solid #ded7e9; box-shadow:0 -3px 16px rgb(40 25 70 / 6%); }
+.crm-composer { position:fixed; inset-inline:0; width:calc(100% - 2rem); max-width:var(--rahjou-narrow-width); margin-inline:auto; bottom:calc(.75rem + env(safe-area-inset-bottom, 0px)); z-index:1020; padding:.65rem .75rem; background:#fff; border:1px solid #ded7e9; border-radius:1.25rem; box-shadow:0 4px 24px rgb(40 25 70 / 12%); }
 .crm-composer__inner { max-width:40rem; margin:auto; }
 .crm-composer__status { display:flex; align-items:center; gap:.5rem; min-height:2rem; font-size:.72rem; color:#746582; }
 .crm-composer__status [data-recorder-status] { flex:1; }

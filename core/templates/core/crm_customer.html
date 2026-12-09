@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n_extras %}
 {% block title %}{{ customer.custname }} | پیگیری مشتری{% endblock %}
-{% block body_class %}app-body page-crm crm-chat-page has-bottom-nav{% endblock %}
+{% block body_class %}app-body page-crm crm-chat-page{% endblock %}
 {% block content %}
 {% include "partials/_app_header.html" with heading=customer.custname back_url_name="core:crm_home" %}
 <main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
@@ -36,6 +36,5 @@
 </div></section>
 {% endif %}
 <dialog class="crm-voice-dialog" data-voice-dialog aria-labelledby="voice-dialog-title"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h6 mb-0" id="voice-dialog-title">صدای اصلی بازدید</h2><button class="crm-circle" type="button" data-dialog-close aria-label="بستن"><span class="material-symbols-outlined">close</span></button></div><p class="small text-secondary" data-voice-title></p><div class="crm-voice-player"><button class="crm-circle crm-mic" type="button" data-voice-play aria-label="پخش صدا"><span class="material-symbols-outlined">play_arrow</span></button><div class="flex-grow-1"><div class="crm-wave" aria-hidden="true">▂ ▅ ▃ ▇ ▄ ▆ ▂ ▅ ▇ ▃ ▅ ▂ ▆ ▄ ▇ ▃ ▅</div><input type="range" min="0" max="100" value="0" data-voice-seek aria-label="موقعیت پخش صدا"><div class="d-flex justify-content-between small"><span data-voice-time>۰۰:۰۰</span><button type="button" class="crm-speed" data-voice-speed aria-label="سرعت پخش">۱×</button></div></div></div><p class="small text-danger" data-voice-error role="status"></p><audio preload="none" data-voice-audio></audio></dialog>
-{% include "partials/_bottom_nav.html" %}
 {% endblock %}
 {% block extra_scripts %}<script src="{% static 'js/crm.js' %}?v=2" defer></script>{% endblock %}
