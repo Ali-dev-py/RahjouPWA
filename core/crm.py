@@ -72,3 +72,27 @@ def transcribe(data):
     except (error.URLError, OSError, ValueError, UnicodeError) as exc:
         # No API body, key, customer name or audio is included in errors/logs.
         raise TranscriptionUnavailable('تبدیل صدا انجام نشد؛ فایل محفوظ است و می‌توانید دوباره تلاش کنید.') from None
+
+
+SUMMARY_PROMPT = ('متن فارسی ورودی را خلاصه کن. نکات اصلی، تصمیمات، وظایف، مشکلات و اعداد مهم را حفظ کن. '
+                  'از تکرار و جزئیات غیرضروری پرهیز کن. چیزی اضافه یا حدس نزن. خروجی فارسی، مختصر و دقیق باشد. در چند کلمه خلاصه کن')
+
+
+def summarize(transcript):
+    if not settings.GISOO_API_KEY:
+        raise TranscriptionUnavailable('سرویس خلاصه‌سازی پیکربندی نشده است؛ متن و صدا محفوظ است.')
+    body = json.dumps({'model': 'gpt-4o-mini', 'messages': [
+        {'role': 'system', 'content': SUMMARY_PROMPT}, {'role': 'user', 'content': transcript}],
+        'temperature': 0.2, 'max_tokens': 1000}, ensure_ascii=False).encode('utf-8')
+    req = request.Request('https://gisoo.pro/api/v1/chat/completions', data=body, method='POST', headers={
+        'Authorization': 'Bearer ' + settings.GISOO_API_KEY, 'Content-Type': 'application/json', 'Accept': 'application/json'})
+    try:
+        with request.build_opener(NoRedirect()).open(req, timeout=90) as response:
+            result = json.loads(response.read(2 * 1024 * 1024 + 1))
+        choice = result['choices'][0]
+        text = choice['message']['content']
+        if choice.get('finish_reason') == 'length' or not isinstance(text, str) or not text.strip() or len(text.strip()) > 1000:
+            raise ValueError('Invalid or oversized summary')
+        return text.strip()
+    except (error.URLError, OSError, ValueError, UnicodeError, KeyError, IndexError, TypeError):
+        raise TranscriptionUnavailable('خلاصه‌سازی انجام نشد؛ صدا و متن محفوظ است. دوباره تلاش کنید.') from None

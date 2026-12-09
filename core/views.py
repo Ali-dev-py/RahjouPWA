@@ -5372,6 +5372,7 @@ class CRMVoiceUploadView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCus
             logger.exception('CRM report could not be saved')
             return JsonResponse({'error': 'ذخیره گزارش انجام نشد؛ دوباره تلاش کنید.'}, status=503)
         response = JsonResponse({'visitid': str(report.visitid),
+            'audio_url': reverse('core:crm_report_audio', kwargs={'pk':customer.gcustomerid, 'visitid':report.visitid}),
             'transcribe_url': reverse('core:crm_transcribe', kwargs={'pk':customer.gcustomerid, 'visitid':report.visitid})}, status=201)
         response['Cache-Control'] = 'private, no-store'
         return response
@@ -5379,21 +5380,26 @@ class CRMVoiceUploadView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCus
 
 class CRMTranscribeView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
     def post(self, request, pk, visitid):
-        from .crm import transcribe, TranscriptionUnavailable
+        from .crm import transcribe, summarize, TranscriptionUnavailable
         customer = self.crm_customer(pk)
         salesperson_id = self.crm_salesperson()
         reports = Visitreports.objects.using('plus').filter(gcustomerid__in=variants([customer.gcustomerid]),
             visitid=visitid, salespersonid=salesperson_id)
         report = get_object_or_404(reports.defer('audiofile'))
-        if report.transcript:
-            return JsonResponse({'transcript': report.transcript, 'visitid': str(visitid)})
+        if report.summary:
+            return JsonResponse({'summary': report.summary, 'visitid': str(visitid)})
         # An atomic compare-and-set prevents parallel provider calls for one recording.
         if not reports.filter(processingstatus__in=['pending', 'failed']).update(processingstatus='transcribing'):
             return JsonResponse({'error': 'این صدا در حال تبدیل است؛ کمی بعد صفحه را تازه کنید.'}, status=409)
         try:
-            data = reports.values_list('audiofile', flat=True).get()
-            text = transcribe(bytes(data))
-            reports.update(transcript=text, summary=None, processingstatus='pending')
+            text = report.transcript
+            if not text:
+                data = reports.values_list('audiofile', flat=True).get()
+                text = transcribe(bytes(data))
+                reports.update(transcript=text)
+            reports.update(processingstatus='summarizing')
+            summary = summarize(text)
+            reports.update(summary=summary, processingstatus='completed')
         except (TranscriptionUnavailable, ValidationError) as exc:
             reports.update(processingstatus='failed')
             message = exc.messages[0] if isinstance(exc, ValidationError) else str(exc)
@@ -5402,7 +5408,7 @@ class CRMTranscribeView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCust
             reports.update(processingstatus='failed')
             logger.error('CRM transcription/storage failed for report %s', visitid)
             return JsonResponse({'error': 'پردازش گزارش انجام نشد؛ صدای ذخیره‌شده را دوباره پردازش کنید.'}, status=503)
-        response = JsonResponse({'transcript': text, 'visitid': str(visitid)})
+        response = JsonResponse({'summary': summary, 'visitid': str(visitid)})
         response['Cache-Control'] = 'private, no-store'
         return response
 

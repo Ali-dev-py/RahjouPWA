@@ -1,38 +1,41 @@
 {% extends "base.html" %}
 {% load static i18n_extras %}
-{% block title %}گزارش بازدید {{ customer.custname }} | رهجو{% endblock %}
-{% block body_class %}app-body page-crm has-bottom-nav{% endblock %}
+{% block title %}{{ customer.custname }} | پیگیری مشتری{% endblock %}
+{% block body_class %}app-body page-crm crm-chat-page has-bottom-nav{% endblock %}
 {% block content %}
-{% include "partials/_app_header.html" with heading="گزارش بازدید" back_url_name="core:crm_home" %}
+{% include "partials/_app_header.html" with heading=customer.custname back_url_name="core:crm_home" %}
 <main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
-    <section class="crm-profile mb-3"><div class="d-flex align-items-center gap-2"><span class="crm-avatar material-symbols-outlined" aria-hidden="true">person</span><div><h1 class="h5 fw-bold mb-1">{{ customer.custname }}</h1><span class="small">{% if customer.custtypecode == 1 %}مشتری بالقوه{% else %}مشتری{% endif %} · {{ customer.mobile|default:customer.phone|default:'—'|persian_digits }}</span></div></div>
-    {% if customer.custtypecode == 1 %}<a class="btn btn-light w-100 mt-3 fw-semibold" href="{% url 'core:crm_promote' pk=customer.gcustomerid %}">تبدیل به مشتری</a>{% endif %}</section>
-    {% if can_record %}
-    <section class="crm-recorder mb-4" data-crm-recorder data-upload-url="{% url 'core:crm_voice_upload' pk=customer.gcustomerid %}">
-        <h2 class="h6 fw-bold">گزارش صوتی جدید</h2><p class="small text-secondary">صدای خود را ضبط و پیش از ارسال گوش کنید؛ با ذخیره، صدا برای تبدیل به متن ارسال می‌شود.</p>
-        <form hidden>{% csrf_token %}</form>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><button class="btn crm-record-button" type="button" data-record><span class="material-symbols-outlined" aria-hidden="true">mic</span>شروع ضبط</button><button class="btn btn-danger" type="button" data-stop hidden>پایان ضبط</button><span data-timer class="small text-secondary" aria-live="off">۰۰:۰۰</span></div>
-        <label class="small text-secondary d-block mb-1" for="crm-audio-file">یا انتخاب فایل صوتی · حداکثر ۱۰ مگابایت</label><input class="form-control form-control-sm mb-3" id="crm-audio-file" type="file" accept="audio/webm,audio/ogg,audio/wav,audio/mpeg,audio/mp4,.m4a,.mp3,.wav,.ogg,.webm" data-audio-file>
-        <audio class="w-100 mb-2" controls preload="none" data-audio-preview hidden></audio>
-        <button class="btn btn-primary w-100" type="button" data-save disabled>ذخیره و تبدیل به متن</button>
-        <div class="crm-processing mt-3" data-busy hidden><span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span><span>در حال ذخیره و تبدیل صدا…</span></div>
-        <p class="small mt-2 mb-0" data-recorder-status role="status" aria-live="polite"></p>
-        <div class="crm-transcript mt-3" data-new-transcript hidden></div>
-    </section>
-    {% else %}<p class="alert alert-info small">ثبت صدا نیازمند حساب ویزیتور فعال است. سوابق مشتری در پایین قابل مشاهده است.</p>{% endif %}
-    <h2 class="h6 fw-bold mb-3">تاریخچه بازدیدها</h2>
-    <div class="d-grid gap-3">
-    {% for report in report_page %}
-    <article class="crm-log" data-report-row>
-        <div class="d-flex justify-content-between align-items-center gap-2 mb-2"><strong class="small">{{ report.visitdate|persian_digits }}</strong><span class="crm-log-id">گزارش {{ report.visitid|persian_digits }}</span></div>
-        {% if report.summary %}<p class="crm-transcript mb-2">{{ report.summary }}</p>{% elif report.transcript %}<p class="crm-transcript mb-2">{{ report.transcript }}</p>{% else %}<p class="small text-secondary" data-report-status>{% if report.processingstatus == 'transcribing' %}در حال تبدیل صدا{% elif report.processingstatus == 'failed' %}صدا ذخیره شده؛ تبدیل انجام نشد{% else %}صدا ذخیره شده؛ در انتظار تبدیل{% endif %}</p>{% endif %}
-        <audio class="w-100" controls preload="none" src="{% url 'core:crm_report_audio' pk=customer.gcustomerid visitid=report.visitid %}"></audio>
-        {% if can_record and report.salespersonid == crm_salesperson_id and not report.transcript and report.processingstatus != 'transcribing' %}<button class="btn btn-sm btn-outline-primary mt-2" type="button" data-retry-url="{% url 'core:crm_transcribe' pk=customer.gcustomerid visitid=report.visitid %}">تبدیل صدای ذخیره‌شده</button>{% endif %}
-    </article>
-    {% empty %}<div class="crm-empty"><span class="material-symbols-outlined" aria-hidden="true">history</span><p class="mt-2 mb-0 small">اولین گزارش بازدید این مشتری را ثبت کنید.</p></div>{% endfor %}
-    </div>
-    {% if report_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="صفحه‌بندی گزارش‌ها">{% if report_page.has_previous %}<a class="btn btn-light" href="?page={{ report_page.previous_page_number }}">جدیدتر</a>{% endif %}<span class="small">{{ report_page.number|persian_digits }} از {{ report_page.paginator.num_pages|persian_digits }}</span>{% if report_page.has_next %}<a class="btn btn-primary" href="?page={{ report_page.next_page_number }}">قدیمی‌تر</a>{% endif %}</nav>{% endif %}
+<header class="crm-chat-profile"><span class="crm-avatar material-symbols-outlined" aria-hidden="true">person</span><div class="flex-grow-1"><h1 class="h6 fw-bold mb-1">{{ customer.custname }}</h1><span class="small text-secondary">{% if customer.custtypecode == 1 %}مشتری بالقوه{% else %}تاریخچه بازدید مشتری{% endif %}</span></div>{% if customer.custtypecode == 1 %}<a class="btn btn-sm btn-outline-primary" href="{% url 'core:crm_promote' pk=customer.gcustomerid %}">تبدیل به مشتری</a>{% endif %}</header>
+{% if report_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center my-3 small" aria-label="صفحه‌بندی گزارش‌ها">{% if report_page.has_next %}<a href="?page={{ report_page.next_page_number }}">گزارش‌های قدیمی‌تر</a>{% endif %}<span>{{ report_page.number|persian_digits }} / {{ report_page.paginator.num_pages|persian_digits }}</span>{% if report_page.has_previous %}<a href="?page={{ report_page.previous_page_number }}">گزارش‌های جدیدتر</a>{% endif %}</nav>{% endif %}
+<div class="crm-chat-messages" data-chat-messages aria-label="پیام‌های بازدید">
+{% for report in report_page reversed %}
+<article class="crm-chat-message {% if report.salespersonid == crm_salesperson_id %}crm-chat-message--own{% endif %}" data-report-row>
+    {% if report.summary %}<button class="crm-summary-button" type="button" data-audio-url="{% url 'core:crm_report_audio' pk=customer.gcustomerid visitid=report.visitid %}" data-audio-title="گزارش {{ report.visitid|persian_digits }}"><span class="crm-chat-text">{{ report.summary }}</span><span class="crm-chat-listen"><span class="material-symbols-outlined" aria-hidden="true">play_circle</span>شنیدن صدای اصلی</span></button>
+    {% else %}<p class="small mb-2" data-report-status>{% if report.processingstatus == 'transcribing' or report.processingstatus == 'summarizing' %}در حال آماده‌سازی خلاصه…{% else %}صدای بازدید ذخیره شده؛ خلاصه هنوز آماده نیست.{% endif %}</p>
+    <button class="crm-chat-listen btn btn-sm" type="button" data-audio-url="{% url 'core:crm_report_audio' pk=customer.gcustomerid visitid=report.visitid %}">شنیدن صدا</button>
+    {% if can_record and report.salespersonid == crm_salesperson_id and report.processingstatus != 'transcribing' and report.processingstatus != 'summarizing' %}<button class="btn btn-sm btn-outline-primary" type="button" data-retry-url="{% url 'core:crm_transcribe' pk=customer.gcustomerid visitid=report.visitid %}">آماده‌سازی خلاصه</button>{% endif %}{% endif %}
+    <footer class="crm-chat-meta">{{ report.visitdate|persian_digits }} · گزارش {{ report.visitid|persian_digits }}</footer>
+</article>
+{% empty %}<p class="crm-chat-empty" data-empty-chat>اولین پیام صوتی بازدید را ثبت کنید.</p>{% endfor %}
+</div>
+{% if not can_record %}<p class="alert alert-info small">ضبط پیام نیازمند حساب ویزیتور فعال است.</p>{% endif %}
 </div></main>
+{% if can_record %}
+<section class="crm-composer" data-crm-recorder data-upload-url="{% url 'core:crm_voice_upload' pk=customer.gcustomerid %}" aria-label="پیام صوتی جدید">
+<div class="crm-composer__inner">
+<form hidden>{% csrf_token %}</form>
+<div class="crm-composer__status"><span data-timer>۰۰:۰۰</span><span data-recorder-status role="status" aria-live="polite">برای ضبط، میکروفن را نگه دارید و برای قفل به بالا بکشید.</span><span class="spinner-border spinner-border-sm" data-busy hidden aria-hidden="true"></span></div>
+<div class="crm-draft" data-draft hidden><audio preload="none" data-preview-audio></audio><button class="crm-circle" type="button" data-preview-play aria-label="پخش پیش‌نمایش"><span class="material-symbols-outlined">play_arrow</span></button><input type="range" min="0" max="100" value="0" data-preview-seek aria-label="موقعیت پیش‌نمایش"><button class="crm-circle" type="button" data-discard aria-label="حذف ضبط"><span class="material-symbols-outlined">delete</span></button></div>
+<div class="crm-composer__actions">
+<button class="crm-circle crm-mic" type="button" data-record aria-label="برای ضبط نگه دارید؛ برای قفل به بالا بکشید"><span class="material-symbols-outlined">mic</span></button>
+<button class="crm-circle crm-lock" type="button" data-lock hidden aria-label="قفل ضبط"><span class="material-symbols-outlined">lock_open</span></button>
+<button class="btn btn-danger btn-sm" type="button" data-stop hidden>پایان ضبط</button>
+<label class="crm-circle crm-attach" aria-label="انتخاب فایل صوتی"><span class="material-symbols-outlined" aria-hidden="true">attach_file</span><input type="file" data-audio-file accept="audio/*,.m4a" class="visually-hidden" aria-label="انتخاب فایل صوتی"></label>
+<button class="crm-circle crm-send" type="button" data-save disabled aria-label="ارسال پیام صوتی"><span class="material-symbols-outlined" aria-hidden="true">send</span></button>
+</div>
+</div></section>
+{% endif %}
+<dialog class="crm-voice-dialog" data-voice-dialog aria-labelledby="voice-dialog-title"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h6 mb-0" id="voice-dialog-title">صدای اصلی بازدید</h2><button class="crm-circle" type="button" data-dialog-close aria-label="بستن"><span class="material-symbols-outlined">close</span></button></div><p class="small text-secondary" data-voice-title></p><div class="crm-voice-player"><button class="crm-circle crm-mic" type="button" data-voice-play aria-label="پخش صدا"><span class="material-symbols-outlined">play_arrow</span></button><div class="flex-grow-1"><div class="crm-wave" aria-hidden="true">▂ ▅ ▃ ▇ ▄ ▆ ▂ ▅ ▇ ▃ ▅ ▂ ▆ ▄ ▇ ▃ ▅</div><input type="range" min="0" max="100" value="0" data-voice-seek aria-label="موقعیت پخش صدا"><div class="d-flex justify-content-between small"><span data-voice-time>۰۰:۰۰</span><button type="button" class="crm-speed" data-voice-speed aria-label="سرعت پخش">۱×</button></div></div></div><p class="small text-danger" data-voice-error role="status"></p><audio preload="none" data-voice-audio></audio></dialog>
 {% include "partials/_bottom_nav.html" %}
 {% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/crm.js' %}?v=1" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/crm.js' %}?v=2" defer></script>{% endblock %}
