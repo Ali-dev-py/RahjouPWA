@@ -58,23 +58,17 @@
             {% if activity_error %}<p class="alert alert-warning small" role="alert">{{ activity_error }}</p>{% endif %}
             <div class="d-grid gap-2">
                 {% for item in recent_activities %}
-                {% url 'core:sale_request_detail' pk=item.id as document_url %}
+                {% url 'core:sale_request_shortages' pk=item.id as shortages_url %}
                 <article class="card activity-card document-summary border-0 position-relative">
                     <div class="card-body p-3">
-                        {% include "partials/_document_card_body.html" with document=item document_label="درخواست فروش" document_url=document_url amount=item.total_amount %}
+                        {% include "partials/_document_card_body.html" with document=item document_label="درخواست فروش" document_url=shortages_url|add:"?from=dashboard" amount=item.total_amount %}
                     </div>
                 </article>
                 {% empty %}
                 {% if not activity_error %}<div class="card border-0 p-4 text-center"><span class="material-symbols-outlined text-secondary mb-2" aria-hidden="true">history</span><p class="small text-secondary mb-0">درخواست فروشی در حال پیگیری نیست.</p></div>{% endif %}
                 {% endfor %}
             </div>
-            {% if followup_page.has_other_pages %}
-            <nav class="d-flex justify-content-between align-items-center gap-2 mt-3" aria-label="صفحه‌بندی درخواست‌های در حال پیگیری">
-                {% if followup_page.has_previous %}<a class="btn btn-sm btn-outline-primary" href="?requests_page={{ followup_page.previous_page_number }}#recent-title" rel="prev">قبلی</a>{% endif %}
-                <span class="small text-secondary">{{ followup_page.number|persian_digits }} از {{ followup_page.paginator.num_pages|persian_digits }}</span>
-                {% if followup_page.has_next %}<a class="btn btn-sm btn-primary" href="?requests_page={{ followup_page.next_page_number }}#recent-title" rel="next">بعدی</a>{% endif %}
-            </nav>
-            {% endif %}
+            {% include "partials/_compact_pagination.html" with page=followup_page page_key="requests_page" anchor="#recent-title" label="صفحه‌بندی درخواست‌های در حال پیگیری" %}
         </section>
     </div>
 </main>
