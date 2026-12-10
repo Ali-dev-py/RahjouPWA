@@ -265,17 +265,25 @@ class DashboardView(PlusLoginRequiredMixin, TemplateView):
             context['report_error'] = "دریافت خلاصه فروش ممکن نشد. لطفاً دوباره تلاش کنید."
         try:
             context['recent_activities'] = self._load_recent_activities()
+            context['followup_page'] = self.followup_page
         except DatabaseError:
-            context['activity_error'] = "دریافت فعالیت‌های اخیر ممکن نشد."
+            context['activity_error'] = "دریافت درخواست‌های در حال پیگیری ممکن نشد."
             context['recent_activities'] = []
         return context
 
     def _load_recent_activities(self):
-        # Restore the previous home feed: the current user's latest Sale Requests.
-        user = self.request.plus_user
-        masters = list(self._documents(Salerequestmaster).filter(
-            gcreatedby=user.gucode
-        ).order_by('-salerequestdate', '-salerequestno')[:10])
+        statuses = {s.salerequeststatuscode: s.salerequeststatusname
+                    for s in Salerequeststatus.objects.using('plus').all()}
+        followup_codes = [code for code, name in statuses.items()
+                          if _normalize_persian_status_text(name) in ('درحالپیگیری', 'پیگیری')]
+        # Status 8 is the existing legacy follow-up code used by request workflows.
+        if 8 not in followup_codes:
+            followup_codes.append(8)
+        requests = self._documents(Salerequestmaster).filter(
+            salerequeststatuscode__in=followup_codes
+        ).order_by('-salerequestdate', '-salerequestno', '-salerequestmasterid')
+        self.followup_page = Paginator(requests, 10).get_page(self.request.GET.get('requests_page'))
+        masters = list(self.followup_page.object_list)
         if not masters:
             return []
         customer_ids = _guid_case_variants(m.gcustomerid for m in masters)
@@ -288,8 +296,6 @@ class DashboardView(PlusLoginRequiredMixin, TemplateView):
         ) for c in customers}
         visitors = _resolve_sale_request_visitors(masters)
         totals_by_guid, totals_by_int = _batch_sale_request_totals(masters)
-        statuses = {s.salerequeststatuscode: s.salerequeststatusname
-                    for s in Salerequeststatus.objects.using('plus').all()}
         activities = []
         for master in masters:
             key = _clean_guid_str(master.gsalerequestmasterid).lower()

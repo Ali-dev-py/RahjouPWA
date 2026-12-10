@@ -9,7 +9,7 @@
 <div class="app-content mx-auto">
     <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
         <div><h1 class="h4 fw-bold mb-1">{% if is_visitor_report %}پورسانت من{% else %}عملکرد فروش{% endif %}</h1>
-        <p class="small text-secondary mb-0">سهم هر فاکتور، شفاف و قابل بررسی • مبالغ به ریال</p></div>
+        <p class="small text-secondary mb-0">ریز فروش و پورسانت • مبالغ به ریال</p></div>
         <a class="btn btn-light rounded-pill flex-shrink-0" href="{% url 'core:sale_request_create' %}" aria-label="ثبت درخواست فروش جدید"><span class="material-symbols-outlined" aria-hidden="true">add</span></a>
     </div>
     <form method="get" class="card border-0 rounded-4 p-3 mb-3 income-filters" aria-label="بازه گزارش">
@@ -25,13 +25,12 @@
             </div>
             <div class="col-6">
                 <label class="form-label small" for="report-start">از تاریخ (شمسی)</label>
-                <input class="form-control" id="report-start" name="start" value="{{ start }}" placeholder="۱۴۰۵/۰۸/۰۱" dir="ltr" aria-describedby="report-date-help" maxlength="10" {% if period != 'custom' %}disabled{% endif %}>
+                <input class="form-control" id="report-start" name="start" value="{{ start }}" placeholder="۱۴۰۵/۰۸/۰۱" dir="ltr" maxlength="10" {% if period != 'custom' %}disabled{% endif %}>
             </div>
             <div class="col-6">
                 <label class="form-label small" for="report-end">تا تاریخ (شمسی)</label>
-                <input class="form-control" id="report-end" name="end" value="{{ end }}" placeholder="۱۴۰۵/۰۸/۳۰" dir="ltr" aria-describedby="report-date-help" maxlength="10" {% if period != 'custom' %}disabled{% endif %}>
+                <input class="form-control" id="report-end" name="end" value="{{ end }}" placeholder="۱۴۰۵/۰۸/۳۰" dir="ltr" maxlength="10" {% if period != 'custom' %}disabled{% endif %}>
             </div>
-            <p id="report-date-help" class="small text-secondary mb-0">تاریخ فاکتور مبنای گزارش است؛ روز شروع و پایان نیز محاسبه می‌شوند. برای تغییر تاریخ‌ها «بازه دلخواه» را انتخاب کنید.</p>
             {% if not is_visitor_report %}
             <div class="col-12">
                 <label class="form-label small" for="report-visitor">ویزیتور</label>
@@ -50,24 +49,13 @@
     {% else %}
     <p class="small text-secondary mb-3">{{ start|persian_digits }} تا {{ end|persian_digits }} · {{ factor_count|persian_digits }} فاکتور</p>
     <section class="income-summary mb-4" aria-label="خلاصه گزارش">
-        <article class="income-total income-total--primary"><span class="small">پورسانت محاسبه‌شده</span><strong>{{ report_total.income|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال · پرداخت‌شده نیست</small></article>
-        <article class="income-total"><span class="small text-secondary">فروش ناخالص</span><strong>{{ report_total.gross|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال · قبل از تخفیف</small></article>
-        <article class="income-total"><span class="small text-secondary">مجموع تخفیف</span><strong>{{ report_total.discount|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال · فاکتور و ردیف‌ها</small></article>
-        <article class="income-total"><span class="small text-secondary">فروش خالص</span><strong>{{ report_total.net|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال · پس از تخفیف</small></article>
+        <article class="income-total income-total--primary"><span class="small">پورسانت</span><strong>{{ report_total.income|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال</small></article>
+        <article class="income-total"><span class="small text-secondary">فروش ناخالص</span><strong>{{ report_total.gross|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال</small></article>
+        <article class="income-total"><span class="small text-secondary">مجموع تخفیف</span><strong>{{ report_total.discount|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال</small></article>
+        <article class="income-total"><span class="small text-secondary">فروش خالص</span><strong>{{ report_total.net|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال</small></article>
     </section>
     {% if warning_count %}<div class="alert alert-warning small">{{ warning_count|persian_digits }} فاکتور دارای تخفیف بالای ۱۵٪، مبلغ نامعتبر یا ردیف ثبت‌نشده است؛ جزئیات را بررسی کنید.</div>{% endif %}
-    {% if unassigned_count %}<div class="alert alert-light border small">{{ unassigned_count|persian_digits }} فاکتور ویزیتور مشخص و یکتا ندارد. فروش آن‌ها در جمع گزارش هست، اما پورسانتی به کسی اختصاص نیافته است.</div>{% endif %}
-    <details class="card border-0 rounded-4 p-3 mb-4 income-explanation">
-        <summary class="fw-semibold">پورسانت چگونه محاسبه می‌شود؟</summary>
-        <div class="small text-secondary mt-3">
-            <p>فاکتور بدون تخفیف: ۵٪ مبلغ ناخالص.</p>
-            <p>درصد تخفیف = مجموع تخفیف ÷ مبلغ ناخالص × ۱۰۰.</p>
-            <p>پورسانت = مبلغ ناخالص × بیشینهٔ (صفر، ۱۵٪ − درصد تخفیف) ÷ ۳.</p>
-            <p>مثال: فاکتور ۱۰۰٬۰۰۰٬۰۰۰ ریالی بدون تخفیف، ۵٬۰۰۰٬۰۰۰ ریال پورسانت دارد. برای فاکتور ۱۰۰٬۰۰۰٬۰۰۰ ریالی با ۵٪ تخفیف، پورسانت ۳٬۳۳۳٬۳۳۳ ریال است. تخفیف ۱۵٪ یا بیشتر، پورسانت صفر دارد.</p>
-            <p>مبنای مبلغ: مجموع تعداد × قیمت واحد، بدون مالیات و هزینه‌های جانبی. تخفیف فاکتور و تخفیف ردیف‌ها هرکدام یک بار کسر می‌شوند. پورسانت هر فاکتور به نزدیک‌ترین ریال گرد می‌شود.</p>
-            <p class="mb-0">انتساب بر اساس ویزیتور ثبت‌شده روی فاکتور است، نه ویزیتور فعلی مشتری. تمام فاکتورهای حذف‌نشده، مستقل از وضعیت تأیید یا وصول، در بازه انتخابی محاسبه می‌شوند. این گزارش محاسباتی است و وضعیت پرداخت پورسانت را نشان نمی‌دهد.</p>
-        </div>
-    </details>
+    {% if unassigned_count %}<div class="alert alert-light border small">{{ unassigned_count|persian_digits }} فاکتور ویزیتور مشخص و یکتا ندارد.</div>{% endif %}
     {% if not is_visitor_report and visitor_summaries %}
     <section class="mb-4" aria-labelledby="visitor-summary-title">
         <h2 class="h6 fw-bold mb-3" id="visitor-summary-title">خلاصه به تفکیک ویزیتور</h2>
@@ -99,9 +87,7 @@
                 <div><dt>خالص فاکتور</dt><dd>{{ factor.net|floatformat:0|persian_digits|intcomma:False }} ریال</dd></div>
                 <div class="income-factor-profit"><dt>پورسانت ({{ factor.effective_rate|floatformat:2|persian_digits }}٪)</dt><dd>{{ factor.income|floatformat:0|persian_digits|intcomma:False }} ریال</dd></div>
             </dl>
-            {% if factor.over_margin %}<p class="small text-warning-emphasis mb-0 mt-2">تخفیف بیش از ۱۵٪؛ پورسانت این فاکتور صفر است.</p>{% endif %}
-            {% if factor.invalid_amount or factor.missing_details %}<p class="small text-danger mb-0 mt-2">مبلغ یا ردیف‌های فاکتور نیازمند بررسی است؛ پورسانت صفر در نظر گرفته شده است.</p>{% endif %}
-            {% if is_visitor_report and not factor.can_open %}<p class="small text-secondary mb-0 mt-2">ریز پورسانت بر اساس ثبت تاریخی است؛ جزئیات مشتری تابع دسترسی فعلی شماست.</p>{% endif %}
+            {% if factor.invalid_amount or factor.missing_details %}<p class="small text-danger mb-0 mt-2">مبلغ یا ردیف‌های فاکتور نیازمند بررسی است.</p>{% endif %}
             </div>
         </article>
         {% empty %}

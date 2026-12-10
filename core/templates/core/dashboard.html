@@ -52,7 +52,7 @@
         </section>
         <section aria-labelledby="recent-title">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-                <h2 class="h5 fw-bold mb-0" id="recent-title">فعالیت‌های اخیر</h2>
+                <h2 class="h5 fw-bold mb-0" id="recent-title">درخواست‌های در حال پیگیری</h2>
                 <a class="small text-secondary" href="{% url 'core:sale_request_list' %}">همه درخواست‌ها</a>
             </div>
             {% if activity_error %}<p class="alert alert-warning small" role="alert">{{ activity_error }}</p>{% endif %}
@@ -65,9 +65,16 @@
                     </div>
                 </article>
                 {% empty %}
-                {% if not activity_error %}<div class="card border-0 p-4 text-center"><span class="material-symbols-outlined text-secondary mb-2" aria-hidden="true">history</span><p class="small text-secondary mb-0">هنوز درخواست فروشی ثبت نکرده‌اید.</p></div>{% endif %}
+                {% if not activity_error %}<div class="card border-0 p-4 text-center"><span class="material-symbols-outlined text-secondary mb-2" aria-hidden="true">history</span><p class="small text-secondary mb-0">درخواست فروشی در حال پیگیری نیست.</p></div>{% endif %}
                 {% endfor %}
             </div>
+            {% if followup_page.has_other_pages %}
+            <nav class="d-flex justify-content-between align-items-center gap-2 mt-3" aria-label="صفحه‌بندی درخواست‌های در حال پیگیری">
+                {% if followup_page.has_previous %}<a class="btn btn-sm btn-outline-primary" href="?requests_page={{ followup_page.previous_page_number }}#recent-title" rel="prev">قبلی</a>{% endif %}
+                <span class="small text-secondary">{{ followup_page.number|persian_digits }} از {{ followup_page.paginator.num_pages|persian_digits }}</span>
+                {% if followup_page.has_next %}<a class="btn btn-sm btn-primary" href="?requests_page={{ followup_page.next_page_number }}#recent-title" rel="next">بعدی</a>{% endif %}
+            </nav>
+            {% endif %}
         </section>
     </div>
 </main>
