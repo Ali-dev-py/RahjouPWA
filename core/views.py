@@ -2150,7 +2150,7 @@ def _is_shortage_eligible_status(status_code, status_name):
                 return True
         except (TypeError, ValueError):
             pass
-    return _normalize_persian_status_text(status_name) == "پیگیری"
+    return _normalize_persian_status_text(status_name) in ("پیگیری", "درحالپیگیری")
 
 
 def _is_shortage_detail_item(detail):
@@ -2876,6 +2876,8 @@ class SaleRequestShortagesView(PlusLoginRequiredMixin, View):
                 request,
                 "مشاهده کسری فقط برای درخواست‌های فروش با وضعیت «پیگیری» مجاز است.",
             )
+            if return_to == "dashboard":
+                return redirect("core:dashboard")
             if return_to == "list":
                 return redirect("core:sale_request_list")
             return redirect(
@@ -2883,6 +2885,7 @@ class SaleRequestShortagesView(PlusLoginRequiredMixin, View):
             )
 
         back_url = (
+            reverse("core:dashboard") if return_to == "dashboard" else
             reverse("core:sale_request_list")
             if return_to == "list"
             else reverse(

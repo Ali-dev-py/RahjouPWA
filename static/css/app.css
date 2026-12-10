@@ -1493,3 +1493,22 @@ textarea {
 .crm-speed { border:0; border-radius:.4rem; background:#dfd1ef; color:#513371; font-size:.7rem; padding:.1rem .45rem; }
 .crm-chat-page button:focus-visible { outline:3px solid #8864bf; outline-offset:3px; }
 @media (prefers-reduced-motion:reduce) { .crm-chat-page * { scroll-behavior:auto !important; } }
+
+/* Commission report shares the CRM visual language, without changing report data. */
+.page-commission { background:#f4f1fa; }
+.commission-heading { padding:.9rem; border:1px solid #e5dcf1; border-radius:1rem; background:linear-gradient(120deg,#edeaff,#faf5ff); }
+.page-commission .income-filters { border:1px solid #e8e0f2 !important; box-shadow:0 3px 14px rgb(54 35 100 / 4%); }
+.page-commission .form-label { margin-bottom:.3rem; font-size:.75rem; color:#645477; }
+.page-commission .form-control, .page-commission .form-select { border-radius:.7rem; border-color:#dcd3e9; min-height:2.75rem; }
+.page-commission .btn { min-height:2.75rem; border-radius:.75rem; }
+.page-commission .btn-primary { background:#7351bb; border-color:#7351bb; }
+.page-commission .btn-primary:hover { background:#5d3ba3; border-color:#5d3ba3; }
+.page-commission .income-total { border:1px solid #e8e0f2; box-shadow:0 3px 12px rgb(54 35 100 / 4%); padding:.85rem; gap:.35rem; }
+.page-commission .income-total--primary { background:linear-gradient(120deg,#7351bb,#59419f); color:#fff; border-color:transparent; }
+.page-commission .income-summary .income-total:nth-child(2) { background:#edf7f1; }
+.page-commission .income-summary .income-total:nth-child(3) { background:#eef2ff; }
+.page-commission .income-summary .income-total:nth-child(4) { background:#fff3e8; }
+.page-commission .income-factor { border-inline-start:4px solid #a28bc9 !important; border-radius:1rem; box-shadow:0 3px 14px rgb(54 35 100 / 4%); }
+.page-commission .income-breakdown .income-factor-profit { padding:.65rem; border-radius:.6rem; background:#f0eafa; color:#604295; border-top:0; }
+.page-commission a:focus-visible, .page-commission button:focus-visible { outline:3px solid #7957bc; outline-offset:3px; }
+@media (max-width:380px) { .commission-heading { padding:.7rem; } .commission-heading .crm-avatar { width:2rem; height:2rem; } .page-commission .income-total { padding:.65rem; } }

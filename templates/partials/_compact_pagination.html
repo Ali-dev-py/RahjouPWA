@@ -1,0 +1,8 @@
+{% load i18n_extras %}
+{% if page.has_other_pages %}
+<nav class="dues-pagination mt-3" aria-label="{{ label|default:'صفحه‌بندی' }}">
+    {% if page.has_previous %}<a class="btn dues-pagination__button dues-pagination__previous" rel="prev" href="?{{ query_prefix }}{{ page_key }}={{ page.previous_page_number }}{{ anchor }}"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span><span>قبلی</span></a>{% else %}<span class="btn dues-pagination__button dues-pagination__previous is-disabled" aria-disabled="true"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span><span>قبلی</span></span>{% endif %}
+    <span class="dues-pagination__position" aria-current="page"><strong>{{ page.number|persian_digits }}</strong><span>از {{ page.paginator.num_pages|persian_digits }}</span></span>
+    {% if page.has_next %}<a class="btn dues-pagination__button dues-pagination__next" rel="next" href="?{{ query_prefix }}{{ page_key }}={{ page.next_page_number }}{{ anchor }}"><span>بعدی</span><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></a>{% else %}<span class="btn dues-pagination__button dues-pagination__next is-disabled" aria-disabled="true"><span>بعدی</span><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></span>{% endif %}
+</nav>
+{% endif %}

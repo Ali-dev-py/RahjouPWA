@@ -2,18 +2,18 @@
 {% load humanize i18n_extras %}
 {% block filter_page %}1{% endblock %}
 {% block title %}گزارش فروش و پورسانت | رهجو{% endblock %}
-{% block body_class %}app-body page-dashboard has-bottom-nav{% endblock %}
+{% block body_class %}app-body page-commission has-bottom-nav{% endblock %}
 {% block content %}
 {% include "partials/_app_header.html" with heading="گزارش فروش و پورسانت" back_url_name="core:dashboard" %}
 <main class="app-main container-fluid px-3">
-<div class="app-content mx-auto">
-    <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
-        <div><h1 class="h4 fw-bold mb-1">{% if is_visitor_report %}پورسانت من{% else %}عملکرد فروش{% endif %}</h1>
-        <p class="small text-secondary mb-0">ریز فروش و پورسانت • مبالغ به ریال</p></div>
+<div class="app-content app-content--narrow mx-auto">
+    <div class="commission-heading d-flex align-items-center justify-content-between gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2"><span class="crm-avatar material-symbols-outlined" aria-hidden="true">monitoring</span><div><h1 class="h5 fw-bold mb-1">{% if is_visitor_report %}پورسانت من{% else %}عملکرد فروش{% endif %}</h1>
+        <p class="small text-secondary mb-0">ریز فروش و پورسانت • مبالغ به ریال</p></div></div>
         <a class="btn btn-light rounded-pill flex-shrink-0" href="{% url 'core:sale_request_create' %}" aria-label="ثبت درخواست فروش جدید"><span class="material-symbols-outlined" aria-hidden="true">add</span></a>
     </div>
     <form method="get" class="card border-0 rounded-4 p-3 mb-3 income-filters" aria-label="بازه گزارش">
-        <div class="row g-3">
+        <div class="row g-2">
             <div class="col-12">
                 <label class="form-label small" for="report-period">بازه زمانی</label>
                 <select class="form-select" name="period" id="report-period">
@@ -94,13 +94,7 @@
         <div class="card border-0 rounded-4 p-4 text-center"><span class="material-symbols-outlined text-secondary mb-2" aria-hidden="true">receipt_long</span><h3 class="h6">فاکتوری در این بازه وجود ندارد</h3><p class="small text-secondary mb-0">بازه زمانی یا ویزیتور انتخابی را تغییر دهید.</p></div>
         {% endfor %}
         </div>
-        {% if report_page.has_other_pages %}
-        <nav class="d-flex justify-content-between align-items-center gap-2 mt-3" aria-label="صفحه‌بندی فاکتورها">
-            {% if report_page.has_previous %}<a class="btn btn-outline-primary" href="?{{ report_query }}&amp;page={{ report_page.previous_page_number }}">قبلی</a>{% endif %}
-            <span class="small">صفحه {{ report_page.number|persian_digits }} از {{ report_page.paginator.num_pages|persian_digits }}</span>
-            {% if report_page.has_next %}<a class="btn btn-outline-primary" href="?{{ report_query }}&amp;page={{ report_page.next_page_number }}">بعدی</a>{% endif %}
-        </nav>
-        {% endif %}
+        {% with prefix=report_query|add:"&" %}{% include "partials/_compact_pagination.html" with page=report_page page_key="page" query_prefix=prefix label="صفحه‌بندی فاکتورها" %}{% endwith %}
     </section>
     {% endif %}
 </div>
