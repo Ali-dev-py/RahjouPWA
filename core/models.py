@@ -1415,7 +1415,8 @@ class Visitreports(models.Model):
 
 
 class Visitplans(models.Model):
-    planid = models.BigAutoField(db_column='PlanID')
+    # Database-generated SQL Server identity; omitted from inserts.
+    planid = models.BigIntegerField(db_column='PlanID', blank=True, null=True, editable=False)
     gplanid = models.CharField(db_column='GPlanID', primary_key=True, max_length=36)
     gcustomerid = models.CharField(db_column='GCustomerId', max_length=36)
     gvisitorid = models.CharField(db_column='GVisitorID', max_length=36)
