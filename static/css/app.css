@@ -1512,3 +1512,18 @@ textarea {
 .page-commission .income-breakdown .income-factor-profit { padding:.65rem; border-radius:.6rem; background:#f0eafa; color:#604295; border-top:0; }
 .page-commission a:focus-visible, .page-commission button:focus-visible { outline:3px solid #7957bc; outline-offset:3px; }
 @media (max-width:380px) { .commission-heading { padding:.7rem; } .commission-heading .crm-avatar { width:2rem; height:2rem; } .page-commission .income-total { padding:.65rem; } }
+
+.plan-week { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+.plan-day { display:flex; flex-direction:column; gap:.35rem; text-align:center; padding:.85rem .35rem; border:1px solid #e8e0f2; background:#fff; border-radius:1rem; color:#594477; text-decoration:none; }
+.plan-day small,.plan-day span { font-size:.7rem; }
+.plan-day.is-active { background:#7351bb; color:white; border-color:#7351bb; }
+.plan-customer { box-shadow:0 2px 12px rgb(54 35 100 / 4%); }
+.plan-summary-toggle { border:0; padding:0; background:none; color:#594477; font-weight:700; display:flex; align-items:center; text-align:start; }
+.plan-summary { white-space:pre-wrap; line-height:1.9; font-size:.9rem; padding:1rem; border-radius:.75rem; background:#f4f0fa; }
+.plan-save-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; margin-top:1rem; padding:1rem; background:#eee8f8; border-radius:1rem; }
+.plan-save-bar > span { flex:1 0 100%; }
+.plan-results { max-height:18rem; overflow:auto; }
+.plan-dialog { border:0; border-radius:1.25rem; padding:1.25rem; width:min(94vw,26rem); max-height:90dvh; overflow:auto; color:#312741; }
+.plan-dialog::backdrop { background:rgb(25 15 45 / 50%); }
+.plan-customer a:focus-visible,.plan-summary-toggle:focus-visible,.plan-day:focus-visible { outline:3px solid #9971d7; outline-offset:3px; }
+@media(max-width:360px) { .plan-week { grid-template-columns:repeat(2,minmax(0,1fr)); } .plan-customer > div { flex-wrap:wrap; } }

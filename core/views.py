@@ -35,7 +35,7 @@ from .transaction_styling import void_payment, cancelled_factor_status
 from .visitor_assignment import is_visitor, resolve_visitor
 from .inventory import (inventory_allowed, today_string, live_receipts, can_modify,
                         validate_payload, save_receipt, delete_receipt, receipt_lookups)
-from .income_report import guid, variants
+from .income_report import guid, variants, guid_batches
 
 logger = logging.getLogger(__name__)
 
@@ -5309,6 +5309,11 @@ class CRMPrivateResponseMixin:
 
 
 class CRMHomeView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, TemplateView):
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('tab') == 'plans':
+            return redirect('core:crm_planning')
+        return super().get(request, *args, **kwargs)
+
     template_name = 'core/crm_home.html'
 
     def get_context_data(self, **kwargs):
@@ -5328,7 +5333,11 @@ class CRMHomeView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, TemplateView)
 
 class CRMCustomerAccessMixin:
     def crm_customer(self, pk):
-        return get_object_or_404(self._customers(include_prospects=True).filter(
+        customers = self._customers(include_prospects=True)
+        visitor = resolve_visitor(self.request.plus_user)
+        if visitor and Visitplans.objects.using('plus').filter(gvisitorid__in=variants([visitor.gvisitorid]), gcustomerid__iexact=str(pk)).exists():
+            customers = Tblcustomer.objects.using('plus').filter(custtypecode__in=[1, 2])
+        return get_object_or_404(customers.filter(
             Q(deleteddate__isnull=True) | Q(deleteddate='')), gcustomerid__iexact=str(pk))
 
     def crm_salesperson(self):
@@ -5418,6 +5427,12 @@ class CRMVoiceUploadView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCus
                 remove_audio(stored_path)
             logger.error('CRM report could not be saved')
             return JsonResponse({'error': 'ذخیره گزارش انجام نشد؛ دوباره تلاش کنید.'}, status=503)
+        # Recording is already durable: a planning update must never delete its audio.
+        try:
+            Visitplans.objects.using('plus').filter(gvisitorid__in=variants([salesperson_id]),
+                gcustomerid__in=variants([customer.gcustomerid]), plandate=date).update(status='completed')
+        except DatabaseError:
+            logger.warning('Plan completion deferred until planning page reconciliation')
         response = JsonResponse({'visitid': str(gvisitid),
             'audio_url': reverse('core:crm_report_audio', kwargs={'pk':customer.gcustomerid, 'visitid':gvisitid}),
             'transcribe_url': reverse('core:crm_transcribe', kwargs={'pk':customer.gcustomerid, 'visitid':gvisitid})}, status=201)
@@ -5480,3 +5495,145 @@ class CRMReportAudioView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCus
         response['Cache-Control'] = 'private, no-store'
         response['X-Content-Type-Options'] = 'nosniff'
         return response
+
+
+class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
+    """Read-only for visitors; all non-visitor users may plan active visitors."""
+    def selection(self, request):
+        from .planning import parse_date, today
+        visitors = list(ViewAllvisitors.objects.using('plus').exclude(active=False).order_by('vizitorname'))
+        visitor_user = is_visitor(request.plus_user)
+        if visitor_user:
+            selected = resolve_visitor(request.plus_user)
+            if selected is None:
+                raise PermissionDenied('شناسه یکتای ویزیتور مشخص نیست.')
+        else:
+            selected_id = guid(request.POST.get('visitor') or request.GET.get('visitor'))
+            selected = next((v for v in visitors if guid(v.gvisitorid) == selected_id), None)
+        value = request.POST.get('date') or request.GET.get('date')
+        day = parse_date(value) if value else today()
+        return visitors, selected, visitor_user, day
+
+    def customers(self):
+        return Tblcustomer.objects.using('plus').filter(custtypecode__in=[1, 2]).filter(
+            Q(deleteddate__isnull=True) | Q(deleteddate=''))
+
+    def day_url(self, visitor, day):
+        from urllib.parse import urlencode
+        return reverse('core:crm_planning') + '?' + urlencode({'visitor': visitor.gvisitorid, 'date': day, 'day': '1'})
+
+    def get(self, request):
+        from .planning import today, date_key, reconcile
+        try:
+            visitors, visitor, readonly, day = self.selection(request)
+        except ValidationError as exc:
+            return HttpResponse(exc.messages[0], status=400)
+        start = day - timedelta(days=day.weekday())  # jdatetime: Saturday == 0
+        day_mode = request.GET.get('day') == '1'
+        plans = []
+        if visitor:
+            end = start + timedelta(days=5)
+            plans = list(Visitplans.objects.using('plus').filter(gvisitorid__in=variants([visitor.gvisitorid]),
+                plandate__gte=date_key(start), plandate__lte=date_key(end)).order_by('planid'))
+        report_map = reconcile(plans)
+        week = []
+        for index, name in enumerate(['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه']):
+            date = date_key(start + timedelta(days=index))
+            rows = [p for p in plans if p.plandate == date]
+            week.append(dict(name=name, date=date, total=len(rows), completed=sum(p.status == 'completed' for p in rows)))
+        day_plans = [p for p in plans if p.plandate == date_key(day)]
+        customers = {}
+        for batch in guid_batches([p.gcustomerid for p in day_plans]):
+            customers.update({guid(c.gcustomerid): c for c in self.customers().filter(gcustomerid__in=batch)})
+        cards = []
+        for plan in day_plans:
+            customer = customers.get(guid(plan.gcustomerid))
+            report = report_map.get((guid(plan.gvisitorid), guid(plan.gcustomerid), plan.plandate))
+            cards.append(dict(plan=plan, customer=customer, name=customer.custname if customer else 'مشتری غیرفعال',
+                              summary=report.summary if report else None))
+        editable = not readonly and day >= today() and day.weekday() != 6 and visitor is not None
+        candidates = self.customers().none()
+        query = request.GET.get('q', '').strip()[:100]
+        if editable and query:
+            candidates = self.customers()
+            for word in _name_key(query).split():
+                candidates = candidates.filter(Q(custname__icontains=word) | Q(custname__icontains=word.replace('ی', 'ي').replace('ک', 'ك')))
+        candidate_page = Paginator(candidates.order_by('custname', 'customerid'), 30).get_page(request.GET.get('page'))
+        return render(request, 'core/crm_planning.html', dict(visitors=visitors, visitor=visitor, readonly=readonly,
+            date=date_key(day), week=week, day_mode=day_mode, cards=cards, editable=editable,
+            min_replan_gregorian=max(today(), day+timedelta(days=1)).togregorian().isoformat(),
+            prev_week=date_key(start-timedelta(days=7)), next_week=date_key(start+timedelta(days=7)),
+            areas=Areageography.objects.using('plus').order_by('name') if editable else [],
+            candidates=candidate_page, query=query, calendar_gregorian=timezone.localdate().isoformat()))
+
+    def post(self, request):
+        from .planning import today, date_key, parse_date, insert_plan, reconcile
+        if is_visitor(request.plus_user):
+            raise PermissionDenied('ویرایش برنامه برای ویزیتور مجاز نیست.')
+        try:
+            visitors, visitor, readonly, day = self.selection(request)
+            if visitor is None:
+                raise ValidationError('ابتدا ویزیتور را انتخاب کنید.')
+            creator = guid(getattr(request.plus_user, 'gucode', None))
+            if not creator:
+                raise PermissionDenied('شناسه کاربر معتبر نیست.')
+            with transaction.atomic(using='plus'):
+                # Serialize all edits for a visitor to prevent duplicate day/customer rows.
+                get_object_or_404(ViewAllvisitors.objects.using('plus').select_for_update(), gvisitorid=visitor.gvisitorid)
+                existing = list(Visitplans.objects.using('plus').filter(gvisitorid__in=variants([visitor.gvisitorid]), plandate=date_key(day)))
+                reconcile(existing)
+                if request.POST.get('action') == 'replan':
+                    source = next((p for p in existing if guid(p.gplanid) == guid(request.POST.get('plan'))), None)
+                    if source is None or source.status != 'completed':
+                        raise ValidationError('فقط بازدید تکمیل‌شده قابل برنامه‌ریزی مجدد است.')
+                    target = parse_date(request.POST.get('target'))
+                    if target <= day or target < today() or target.weekday() == 6:
+                        raise ValidationError('تاریخ جدید باید پس از بازدید قبلی، از امروز به بعد و غیرجمعه باشد.')
+                    if not self.customers().filter(gcustomerid__in=variants([source.gcustomerid])).exists():
+                        raise ValidationError('مشتری فعال نیست.')
+                    if not Visitplans.objects.using('plus').filter(gvisitorid__in=variants([visitor.gvisitorid]),
+                        gcustomerid__in=variants([source.gcustomerid]), plandate=date_key(target)).exists():
+                        insert_plan(visitor.gvisitorid, source.gcustomerid, creator, date_key(target))
+                    day = target
+                else:
+                    if day < today() or day.weekday() == 6:
+                        raise ValidationError('ویرایش برنامه گذشته یا جمعه مجاز نیست.')
+                    # The posted final set is authoritative. Area expansion happens in the draft UI.
+                    submitted = request.POST.getlist('customers')
+                    if 'customers_json' in request.POST:
+                        try:
+                            submitted = json.loads(request.POST['customers_json'])
+                        except (ValueError, TypeError):
+                            raise ValidationError('فهرست مشتریان معتبر نیست.')
+                        if not isinstance(submitted, list) or any(not isinstance(value, str) for value in submitted):
+                            raise ValidationError('فهرست مشتریان معتبر نیست.')
+                    ids = {guid(value) for value in submitted}
+                    if None in ids or '' in ids or len(ids) > 5000:
+                        raise ValidationError('فهرست مشتریان معتبر نیست (حداکثر ۵۰۰۰).')
+                    chosen = {}
+                    for batch in guid_batches(ids):
+                        chosen.update({guid(c.gcustomerid): c.gcustomerid for c in self.customers().filter(gcustomerid__in=batch)})
+                    if set(chosen) != ids:
+                        raise ValidationError('یک یا چند مشتری نامعتبر یا غیرفعال است.')
+                    old = {guid(p.gcustomerid) for p in existing}
+                    for p in existing:
+                        if guid(p.gcustomerid) not in ids and p.status != 'completed':
+                            Visitplans.objects.using('plus').filter(gplanid=p.gplanid).delete()
+                    for key in ids - old:
+                        insert_plan(visitor.gvisitorid, chosen[key], creator, date_key(day))
+            messages.success(request, 'برنامه ذخیره شد.')
+            return redirect(self.day_url(visitor, date_key(day)) + '&saved=1')
+        except ValidationError as exc:
+            return HttpResponse(exc.messages[0], status=400)
+
+
+class CRMPlanningAreaView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
+    def get(self, request):
+        if is_visitor(request.plus_user):
+            raise PermissionDenied()
+        area = get_object_or_404(Areageography.objects.using('plus'), gareageographyid__iexact=str(request.GET.get('area', '')))
+        customers = CRMPlanningView.customers(self).filter(gareageoghrafiid__in=variants([area.gareageographyid])).order_by('custname')
+        rows = list(customers.values('gcustomerid', 'custname')[:5001])
+        if len(rows) > 5000:
+            return JsonResponse({'error': 'این منطقه بیش از ۵۰۰۰ مشتری دارد؛ منطقه کوچک‌تری انتخاب کنید.'}, status=400)
+        return JsonResponse({'customers': rows})

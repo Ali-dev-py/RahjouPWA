@@ -25,6 +25,8 @@
             const value = key(day);
             const button = document.createElement('button');
             button.type = 'button';
+            if (calendar.dataset.noFriday === '1' && day.getUTCDay() === 5) button.disabled = true;
+            if (calendar.dataset.minGregorian && day < new Date(calendar.dataset.minGregorian + 'T00:00:00Z')) button.disabled = true;
             const selected = latin(input.value) === value;
             button.className = 'btn btn-sm ' + (selected ? 'btn-primary' : 'btn-light');
             button.setAttribute('aria-pressed', String(selected));

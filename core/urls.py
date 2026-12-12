@@ -8,6 +8,8 @@ register_converter(InventoryUUIDConverter, "inventory_uuid")
 app_name = "core"
 
 urlpatterns = [
+    path("crm/planning/", CRMPlanningView.as_view(), name="crm_planning"),
+    path("crm/planning/area/", CRMPlanningAreaView.as_view(), name="crm_planning_area"),
     path("crm/", CRMHomeView.as_view(), name="crm_home"),
     path("crm/prospects/new/", CRMProspectCreateView.as_view(), name="crm_prospect_create"),
     path("crm/customers/<inventory_uuid:pk>/", CRMCustomerView.as_view(), name="crm_customer"),
