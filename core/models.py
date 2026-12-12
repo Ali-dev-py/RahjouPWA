@@ -1396,16 +1396,18 @@ class Daryaftkind(models.Model):
 
 
 class Visitreports(models.Model):
-    visitid = models.BigAutoField(db_column='VisitId', primary_key=True)
+    # SQL Server identity is read-only; GVisitID is the ORM primary key.
+    visitid = models.BigIntegerField(db_column='VisitID', blank=True, null=True, editable=False)
+    gvisitid = models.CharField(db_column='GVisitID', primary_key=True, max_length=36)
     gcustomerid = models.CharField(db_column='GCustomerId', max_length=36)
-    salespersonid = models.BigIntegerField(db_column='SalespersonId')
+    gvisitorid = models.CharField(db_column='GVisitorID', max_length=36)
     visitdate = models.CharField(db_column='VisitDate', max_length=10, db_collation='Arabic_CI_AS')
-    audiofile = models.BinaryField(db_column='AudioFile', blank=True, null=True)
-    audiofilesize = models.BigIntegerField(db_column='AudioFileSize', blank=True, null=True)
+    audiopath = models.CharField(db_column='AudioPath', max_length=500, db_collation='Arabic_CI_AS', blank=True, null=True)
+    audiocontenttype = models.CharField(db_column='AudioContentType', max_length=100, db_collation='Arabic_CI_AS', blank=True, null=True)
     transcript = models.TextField(db_column='Transcript', db_collation='Arabic_CI_AS', blank=True, null=True)
     summary = models.CharField(db_column='Summary', max_length=1000, db_collation='Arabic_CI_AS', blank=True, null=True)
     processingstatus = models.CharField(db_column='ProcessingStatus', max_length=30, db_collation='Arabic_CI_AS')
-    createdat = models.CharField(db_column='CreatedAt', max_length=10, db_collation='Arabic_CI_AS')
+    createdat = models.CharField(db_column='CreatedAt', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
 
     class Meta:
         managed = False

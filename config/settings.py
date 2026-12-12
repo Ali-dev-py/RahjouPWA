@@ -167,3 +167,6 @@ GISOO_TRANSCRIPTION_URL = os.getenv('GISOO_TRANSCRIPTION_URL', 'https://gisoo.pr
 CRM_AUDIO_MAX_BYTES = 10 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+
+# Private server-side audio; do not expose this folder through static/media routing.
+CRM_AUDIO_ROOT = os.getenv('CRM_AUDIO_ROOT', r'C:\Users\Administrator\Desktop\plus\audio')
