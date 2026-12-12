@@ -1411,3 +1411,18 @@ class Visitreports(models.Model):
     class Meta:
         managed = False
         db_table = 'VisitReports'
+
+
+class Visitplans(models.Model):
+    planid = models.BigAutoField(db_column='PlanID')
+    gplanid = models.CharField(db_column='GPlanID', primary_key=True, max_length=36)
+    gcustomerid = models.CharField(db_column='GCustomerId', max_length=36)
+    gvisitorid = models.CharField(db_column='GVisitorID', max_length=36)
+    gcreatorid = models.CharField(db_column='GCreatorID', max_length=36)
+    plandate = models.CharField(db_column='PlanDate', max_length=10, db_collation='Arabic_CI_AS')
+    status = models.CharField(db_column='Status', max_length=30, db_collation='Arabic_CI_AS')
+    createdat = models.CharField(db_column='CreatedAt', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
+
+    class Meta:
+        managed = False
+        db_table = 'VisitPlans'
