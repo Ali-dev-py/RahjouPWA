@@ -119,7 +119,7 @@
             if (!savedUrl) { const form = new FormData(); form.append('audio',blob,'visit-audio'); const result = await post(panel.dataset.uploadUrl,form); savedUrl = result.transcribe_url; audioUrl = result.audio_url; }
             const result = await post(savedUrl);
             const row = document.createElement('article'); row.className = 'crm-chat-message crm-chat-message--own'; showSummary(row,result.summary,audioUrl);
-            const footer = document.createElement('footer'); footer.className = 'crm-chat-meta'; footer.textContent = 'گزارش ' + fa(result.visitid); row.append(footer);
+
             $('empty-chat')?.remove(); $('chat-messages').append(row); row.scrollIntoView({behavior:'smooth',block:'center'});
             discard(); message('خلاصه گزارش ارسال شد.');
         } catch (error) { message(error.name === 'AbortError' ? 'پاسخ دیر شد؛ صدا را در تاریخچه بررسی و پردازش را دوباره امتحان کنید.' : error.message,true); }
