@@ -1396,7 +1396,8 @@ class Daryaftkind(models.Model):
 
 
 class Visitreports(models.Model):
-    visitid = models.BigAutoField(db_column='VisitID')
+    # SQL Server identity is read-only; GVisitID is the ORM primary key.
+    visitid = models.BigIntegerField(db_column='VisitID', blank=True, null=True, editable=False)
     gvisitid = models.CharField(db_column='GVisitID', primary_key=True, max_length=36)
     gcustomerid = models.CharField(db_column='GCustomerId', max_length=36)
     gvisitorid = models.CharField(db_column='GVisitorID', max_length=36)

@@ -5335,7 +5335,7 @@ class CRMCustomerAccessMixin:
         visitor = resolve_visitor(self.request.plus_user)
         if visitor is None or visitor.visitorid is None:
             raise PermissionDenied('ثبت گزارش فقط برای حساب ویزیتور فعال با شناسه یکتا مجاز است.')
-        return visitor.visitorid
+        return str(visitor.gvisitorid)
 
 
 class CRMCustomerView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, TemplateView):
@@ -5344,11 +5344,11 @@ class CRMCustomerView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustom
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         customer = self.crm_customer(self.kwargs['pk'])
-        # Never fetch the binary column for the history list.
-        reports = Visitreports.objects.using('plus').filter(gcustomerid__in=variants([customer.gcustomerid])).defer('audiofile').order_by('-visitid')
+        # History contains metadata and summaries only; audio is served on demand.
+        reports = Visitreports.objects.using('plus').filter(gcustomerid__in=variants([customer.gcustomerid])).order_by('-createdat', '-visitid', '-gvisitid')
         visitor = resolve_visitor(self.request.plus_user)
         context.update(customer=customer, report_page=Paginator(reports, 15).get_page(self.request.GET.get('page')),
-                       can_record=visitor is not None, crm_salesperson_id=visitor.visitorid if visitor else None)
+                       can_record=visitor is not None, crm_visitor_id=str(visitor.gvisitorid) if visitor else None)
         return context
 
 
@@ -5382,7 +5382,7 @@ class CRMCustomerPromoteView(CRMPrivateResponseMixin, CustomerCreateView, CRMCus
 
 class CRMVoiceUploadView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
     def post(self, request, pk):
-        from .crm import validate_audio
+        from .crm import validate_audio, save_audio, remove_audio
         customer = self.crm_customer(pk)
         salesperson_id = self.crm_salesperson()
         try:
@@ -5396,28 +5396,43 @@ class CRMVoiceUploadView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCus
         except ValidationError as exc:
             return JsonResponse({'error': exc.messages[0]}, status=400)
         date = jdatetime.date.fromgregorian(date=timezone.localdate()).strftime('%Y/%m/%d')
+        stored_path = None
         try:
-            report = Visitreports.objects.using('plus').create(gcustomerid=customer.gcustomerid,
-                salespersonid=salesperson_id, visitdate=date, audiofile=data, audiofilesize=len(data),
-                transcript=None, summary=None, processingstatus='pending', createdat=date)
-        except DatabaseError:
-            logger.exception('CRM report could not be saved')
+            gvisitid = str(uuid.uuid4()).upper()
+            stored_path, content_type = save_audio(data, gvisitid)
+            # VisitID remains a SQL Server identity, but GVisitID is now the PK.
+            # Omit VisitID entirely: Django disallows a non-primary AutoField.
+            values = dict(gcustomerid=customer.gcustomerid, gvisitid=gvisitid,
+                gvisitorid=salesperson_id, visitdate=date, audiopath=stored_path,
+                audiocontenttype=content_type, transcript=None, summary=None,
+                processingstatus='pending', createdat=date)
+            connection = connections['plus']
+            quote_name = connection.ops.quote_name
+            columns = ', '.join(quote_name(Visitreports._meta.get_field(key).column) for key in values)
+            with connection.cursor() as cursor:
+                cursor.execute('INSERT INTO ' + quote_name(Visitreports._meta.db_table) +
+                    ' (' + columns + ') VALUES (' + ', '.join(['%s'] * len(values)) + ')', list(values.values()))
+
+        except (DatabaseError, OSError, ValidationError):
+            if stored_path:
+                remove_audio(stored_path)
+            logger.error('CRM report could not be saved')
             return JsonResponse({'error': 'ذخیره گزارش انجام نشد؛ دوباره تلاش کنید.'}, status=503)
-        response = JsonResponse({'visitid': str(report.visitid),
-            'audio_url': reverse('core:crm_report_audio', kwargs={'pk':customer.gcustomerid, 'visitid':report.visitid}),
-            'transcribe_url': reverse('core:crm_transcribe', kwargs={'pk':customer.gcustomerid, 'visitid':report.visitid})}, status=201)
+        response = JsonResponse({'visitid': str(gvisitid),
+            'audio_url': reverse('core:crm_report_audio', kwargs={'pk':customer.gcustomerid, 'visitid':gvisitid}),
+            'transcribe_url': reverse('core:crm_transcribe', kwargs={'pk':customer.gcustomerid, 'visitid':gvisitid})}, status=201)
         response['Cache-Control'] = 'private, no-store'
         return response
 
 
 class CRMTranscribeView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
     def post(self, request, pk, visitid):
-        from .crm import transcribe, summarize, TranscriptionUnavailable
+        from .crm import transcribe, summarize, read_audio, TranscriptionUnavailable
         customer = self.crm_customer(pk)
         salesperson_id = self.crm_salesperson()
         reports = Visitreports.objects.using('plus').filter(gcustomerid__in=variants([customer.gcustomerid]),
-            visitid=visitid, salespersonid=salesperson_id)
-        report = get_object_or_404(reports.defer('audiofile'))
+            gvisitid__iexact=str(visitid), gvisitorid__iexact=salesperson_id)
+        report = get_object_or_404(reports)
         if report.summary:
             return JsonResponse({'summary': report.summary, 'visitid': str(visitid)})
         # An atomic compare-and-set prevents parallel provider calls for one recording.
@@ -5426,8 +5441,8 @@ class CRMTranscribeView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCust
         try:
             text = report.transcript
             if not text:
-                data = reports.values_list('audiofile', flat=True).get()
-                text = transcribe(bytes(data))
+                data = read_audio(report.audiopath)
+                text = transcribe(data)
                 reports.update(transcript=text)
             reports.update(processingstatus='summarizing')
             summary = summarize(text)
@@ -5447,19 +5462,21 @@ class CRMTranscribeView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCust
 
 class CRMReportAudioView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
     def get(self, request, pk, visitid):
-        from .crm import audio_format
+        from .crm import open_audio, audio_format
         customer = self.crm_customer(pk)
-        report = get_object_or_404(Visitreports.objects.using('plus').only('audiofile'),
-            visitid=visitid, gcustomerid__in=variants([customer.gcustomerid]))
-        if not report.audiofile:
-            raise Http404()
-        data = bytes(report.audiofile)
+        report = get_object_or_404(Visitreports.objects.using('plus').only('audiopath', 'audiocontenttype'),
+            gvisitid__iexact=str(visitid), gcustomerid__in=variants([customer.gcustomerid]))
         try:
-            mime, _ = audio_format(data)
+            audio = open_audio(report.audiopath)
+        except (OSError, ValidationError):
+            raise Http404('فایل صوتی در دسترس نیست.')
+        try:
+            mime, ext = audio_format(audio.read(16))
+            audio.seek(0)
         except ValidationError:
-            mime = 'application/octet-stream'
-        response = HttpResponse(data, content_type=mime)
+            audio.close()
+            raise Http404('فایل صوتی معتبر نیست.')
+        response = FileResponse(audio, content_type=mime, filename='visit-audio.' + ext)
         response['Cache-Control'] = 'private, no-store'
         response['X-Content-Type-Options'] = 'nosniff'
-        response['Content-Disposition'] = 'inline; filename="visit-audio"'
         return response

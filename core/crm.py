@@ -96,3 +96,76 @@ def summarize(transcript):
         return text.strip()
     except (error.URLError, OSError, ValueError, UnicodeError, KeyError, IndexError, TypeError):
         raise TranscriptionUnavailable('خلاصه‌سازی انجام نشد؛ صدا و متن محفوظ است. دوباره تلاش کنید.') from None
+
+
+def audio_root():
+    from pathlib import Path
+    import os
+    root = Path(settings.CRM_AUDIO_ROOT)
+    # Do not accidentally create a Windows-named relative directory on Linux.
+    if not root.is_absolute() or (os.name != 'nt' and ':' in str(root)):
+        raise ValidationError('مسیر ذخیره صدا برای این سرور پیکربندی نشده است.')
+    return root.resolve()
+
+
+def audio_path(value):
+    from pathlib import Path
+    root = audio_root()
+    if not value:
+        raise ValidationError('مسیر صدا وجود ندارد.')
+    candidate = Path(value)
+    candidate = (candidate if candidate.is_absolute() else root / candidate).resolve()
+    if candidate == root or not candidate.is_relative_to(root):
+        raise ValidationError('مسیر فایل صوتی مجاز نیست.')
+    return candidate
+
+
+def save_audio(data, gvisitid):
+    import os
+    mime, ext = audio_format(data)
+    root = audio_root()
+    root.mkdir(parents=True, exist_ok=True)
+    destination = root / (str(uuid.UUID(gvisitid)) + '.' + ext)
+    if len(str(destination)) > 500:
+        raise ValidationError('مسیر ذخیره بیش از حد طولانی است.')
+    # Exclusive creation: never replace an existing visit recording.
+    created = False
+    try:
+        with destination.open('xb') as output:
+            created = True
+            if os.name != 'nt':
+                os.chmod(destination, 0o600)
+            output.write(data)
+    except Exception:
+        if created:
+            destination.unlink(missing_ok=True)
+        raise
+    return str(destination), mime
+
+
+def remove_audio(value):
+    try:
+        audio_path(value).unlink(missing_ok=True)
+    except (OSError, ValidationError):
+        pass
+
+
+def open_audio(value):
+    file = audio_path(value).open('rb')
+    try:
+        import os
+        if os.fstat(file.fileno()).st_size > settings.CRM_AUDIO_MAX_BYTES:
+            raise ValidationError('حجم فایل صوتی مجاز نیست.')
+        return file
+    except Exception:
+        file.close()
+        raise
+
+
+def read_audio(value):
+    with open_audio(value) as file:
+        data = file.read(settings.CRM_AUDIO_MAX_BYTES + 1)
+    if not data or len(data) > settings.CRM_AUDIO_MAX_BYTES:
+        raise ValidationError('حجم فایل صوتی مجاز نیست.')
+    audio_format(data)
+    return data
