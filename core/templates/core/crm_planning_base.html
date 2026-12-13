@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load static i18n_extras %}
+{% block title %}برنامه بازدید | رهجو{% endblock %}
+{% block body_class %}app-body page-crm page-planning has-bottom-nav{% endblock %}
+{% block content %}
+{% if day_mode %}{% include "partials/_app_header.html" with heading="برنامه روزانه" back_url=week_url %}{% else %}{% include "partials/_app_header.html" with heading="برنامه بازدید" back_url_name="core:crm_home" %}{% endif %}
+<main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
+<div class="crm-heading"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><div><h1 class="h5 mb-1">{% if day_mode %}برنامه {{ day_name }}{% else %}برنامه بازدید{% endif %}</h1><p class="small text-secondary mb-0">{% if readonly %}مسیر بازدیدهای من{% else %}برنامه‌ریزی هفتگی تیم فروش{% endif %}</p></div></div>
+<nav class="crm-tabs mb-3" aria-label="بخش‌های پیگیری مشتری"><a href="{% url 'core:crm_home' %}">ثبت گزارش</a><a href="{% url 'core:crm_planning' %}" class="is-active" aria-current="page">برنامه‌ها</a></nav>
+{% block planning_content %}{% endblock %}
+</div></main>
+{% block planning_dialog %}{% endblock %}
+{% include "partials/_bottom_nav.html" %}
+{% endblock %}
+{% block extra_scripts %}{% endblock %}

@@ -5356,6 +5356,22 @@ class CRMCustomerView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustom
         # History contains metadata and summaries only; audio is served on demand.
         reports = Visitreports.objects.using('plus').filter(gcustomerid__in=variants([customer.gcustomerid])).order_by('-createdat', '-visitid', '-gvisitid')
         visitor = resolve_visitor(self.request.plus_user)
+        source = self.request.GET.get('from_plan', '')
+        try:
+            source = str(uuid.UUID(source)) if source else ''
+        except (ValueError, AttributeError):
+            source = ''
+        if source:
+            plan = Visitplans.objects.using('plus').filter(gplanid__iexact=source,
+                gcustomerid__in=variants([customer.gcustomerid]))
+            if is_visitor(self.request.plus_user):
+                plan = plan.filter(gvisitorid__in=variants([visitor.gvisitorid])) if visitor else plan.none()
+            plan = plan.first()
+            if plan:
+                from urllib.parse import urlencode
+                context['plan_back_url'] = reverse('core:crm_planning_day') + '?' + urlencode(
+                    {'visitor': plan.gvisitorid, 'date': plan.plandate})
+                context['source_plan'] = plan.gplanid
         context.update(customer=customer, report_page=Paginator(reports, 15).get_page(self.request.GET.get('page')),
                        can_record=visitor is not None, crm_visitor_id=str(visitor.gvisitorid) if visitor else None)
         return context
@@ -5520,7 +5536,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
 
     def day_url(self, visitor, day):
         from urllib.parse import urlencode
-        return reverse('core:crm_planning') + '?' + urlencode({'visitor': visitor.gvisitorid, 'date': day, 'day': '1'})
+        return reverse('core:crm_planning_day') + '?' + urlencode({'visitor': visitor.gvisitorid, 'date': day})
 
     def get(self, request):
         from .planning import today, date_key, reconcile
@@ -5529,7 +5545,12 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         except ValidationError as exc:
             return HttpResponse(exc.messages[0], status=400)
         start = day - timedelta(days=day.weekday())  # jdatetime: Saturday == 0
-        day_mode = request.GET.get('day') == '1'
+        day_mode = getattr(self, 'day_page', False)
+        if not day_mode and request.GET.get('day') == '1' and visitor:
+            # Keep old bookmarked daily links working on the dedicated page.
+            return redirect(reverse('core:crm_planning_day') + '?' + request.GET.urlencode())
+        if day_mode and visitor is None:
+            return redirect('core:crm_planning')
         plans = []
         if visitor:
             end = start + timedelta(days=5)
@@ -5551,7 +5572,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             report = report_map.get((guid(plan.gvisitorid), guid(plan.gcustomerid), plan.plandate))
             cards.append(dict(plan=plan, customer=customer, name=customer.custname if customer else 'مشتری غیرفعال',
                               summary=report.summary if report else None))
-        editable = not readonly and day >= today() and day.weekday() != 6 and visitor is not None
+        editable = day_mode and not readonly and day >= today() and day.weekday() != 6 and visitor is not None
         candidates = self.customers().none()
         query = request.GET.get('q', '').strip()[:100]
         if editable and query:
@@ -5559,8 +5580,13 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             for word in _name_key(query).split():
                 candidates = candidates.filter(Q(custname__icontains=word) | Q(custname__icontains=word.replace('ی', 'ي').replace('ک', 'ك')))
         candidate_page = Paginator(candidates.order_by('custname', 'customerid'), 30).get_page(request.GET.get('page'))
-        return render(request, 'core/crm_planning.html', dict(visitors=visitors, visitor=visitor, readonly=readonly,
-            date=date_key(day), week=week, day_mode=day_mode, cards=cards, editable=editable,
+        from urllib.parse import urlencode
+        week_url = reverse('core:crm_planning') + '?' + urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day)})
+        candidate_query = urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day), 'q': query}) + '&'
+        day_name = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'][day.weekday()]
+        return render(request, 'core/crm_planning_day.html' if day_mode else 'core/crm_planning.html', dict(visitors=visitors, visitor=visitor, readonly=readonly,
+            date=date_key(day), day_name=day_name, week_url=week_url, candidate_query=candidate_query,
+            week=week, day_mode=day_mode, cards=cards, editable=editable,
             min_replan_gregorian=max(today(), day+timedelta(days=1)).togregorian().isoformat(),
             prev_week=date_key(start-timedelta(days=7)), next_week=date_key(start+timedelta(days=7)),
             areas=Areageography.objects.using('plus').order_by('name') if editable else [],
@@ -5625,6 +5651,10 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             return redirect(self.day_url(visitor, date_key(day)) + '&saved=1')
         except ValidationError as exc:
             return HttpResponse(exc.messages[0], status=400)
+
+
+class CRMPlanningDayView(CRMPlanningView):
+    day_page = True
 
 
 class CRMPlanningAreaView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
