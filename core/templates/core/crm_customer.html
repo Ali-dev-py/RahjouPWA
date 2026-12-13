@@ -3,10 +3,10 @@
 {% block title %}{{ customer.custname }} | پیگیری مشتری{% endblock %}
 {% block body_class %}app-body page-crm crm-chat-page{% endblock %}
 {% block content %}
-{% include "partials/_app_header.html" with heading=customer.custname back_url_name="core:crm_home" %}
+{% include "partials/_app_header.html" with heading=customer.custname back_url=plan_back_url back_url_name="core:crm_home" %}
 <main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
 <header class="crm-chat-profile"><span class="crm-avatar material-symbols-outlined" aria-hidden="true">person</span><div class="flex-grow-1"><h1 class="h6 fw-bold mb-1">{{ customer.custname }}</h1><span class="small text-secondary">{% if customer.custtypecode == 1 %}مشتری بالقوه{% else %}تاریخچه بازدید مشتری{% endif %}</span></div>{% if customer.custtypecode == 1 %}<a class="btn btn-sm btn-outline-primary" href="{% url 'core:crm_promote' pk=customer.gcustomerid %}">تبدیل به مشتری</a>{% endif %}</header>
-{% if report_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center my-3 small" aria-label="صفحه‌بندی گزارش‌ها">{% if report_page.has_next %}<a href="?page={{ report_page.next_page_number }}">گزارش‌های قدیمی‌تر</a>{% endif %}<span>{{ report_page.number|persian_digits }} / {{ report_page.paginator.num_pages|persian_digits }}</span>{% if report_page.has_previous %}<a href="?page={{ report_page.previous_page_number }}">گزارش‌های جدیدتر</a>{% endif %}</nav>{% endif %}
+{% if report_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center my-3 small" aria-label="صفحه‌بندی گزارش‌ها">{% if report_page.has_next %}<a href="?page={{ report_page.next_page_number }}{% if source_plan %}&amp;from_plan={{ source_plan|urlencode }}{% endif %}">گزارش‌های قدیمی‌تر</a>{% endif %}<span>{{ report_page.number|persian_digits }} / {{ report_page.paginator.num_pages|persian_digits }}</span>{% if report_page.has_previous %}<a href="?page={{ report_page.previous_page_number }}{% if source_plan %}&amp;from_plan={{ source_plan|urlencode }}{% endif %}">گزارش‌های جدیدتر</a>{% endif %}</nav>{% endif %}
 <div class="crm-chat-messages" data-chat-messages aria-label="پیام‌های بازدید">
 {% for report in report_page reversed %}
 <article class="crm-chat-message {% if report.gvisitorid|lower == crm_visitor_id|lower %}crm-chat-message--own{% endif %}" data-report-row>

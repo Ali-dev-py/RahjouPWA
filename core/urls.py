@@ -9,6 +9,7 @@ app_name = "core"
 
 urlpatterns = [
     path("crm/planning/", CRMPlanningView.as_view(), name="crm_planning"),
+    path("crm/planning/day/", CRMPlanningDayView.as_view(), name="crm_planning_day"),
     path("crm/planning/area/", CRMPlanningAreaView.as_view(), name="crm_planning_area"),
     path("crm/", CRMHomeView.as_view(), name="crm_home"),
     path("crm/prospects/new/", CRMProspectCreateView.as_view(), name="crm_prospect_create"),
