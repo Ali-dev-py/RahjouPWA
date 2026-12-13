@@ -17,10 +17,9 @@
         const row = document.createElement('article'); row.className = 'plan-customer card rounded-4 p-3'; row.dataset.id = id; row.dataset.name = name;
         const input = document.createElement('input'); input.type = 'hidden'; input.name = 'customers'; input.value = id;
         const line = document.createElement('div'); line.className = 'plan-customer-main d-flex align-items-center gap-2';
-        const avatar = document.createElement('span'); avatar.className = 'crm-avatar material-symbols-outlined'; avatar.textContent = 'person'; avatar.setAttribute('aria-hidden', 'true');
         const label = document.createElement('strong'); label.textContent = name; label.className = 'flex-grow-1';
-        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-sm btn-outline-danger plan-remove'; remove.textContent = 'حذف'; remove.setAttribute('aria-label','حذف ' + name);
-        line.append(avatar, label, remove); row.append(input, line); list.append(row);
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-sm btn-outline-danger plan-remove'; const trash = document.createElement('span'); trash.className = 'material-symbols-outlined'; trash.textContent = 'delete'; trash.setAttribute('aria-hidden', 'true'); remove.append(trash); remove.setAttribute('aria-label','حذف ' + name);
+        line.append(label, remove); row.append(input, line); list.append(row);
     };
     if (editable) {
         if (new URLSearchParams(location.search).has('saved')) storage.clear();

@@ -5446,7 +5446,7 @@ class CRMVoiceUploadView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCus
         # Recording is already durable: a planning update must never delete its audio.
         try:
             Visitplans.objects.using('plus').filter(gvisitorid__in=variants([salesperson_id]),
-                gcustomerid__in=variants([customer.gcustomerid]), plandate=date).update(status='completed')
+                gcustomerid__in=variants([customer.gcustomerid]), plandate=date).update(status='complete')
         except DatabaseError:
             logger.warning('Plan completion deferred until planning page reconciliation')
         response = JsonResponse({'visitid': str(gvisitid),
@@ -5561,12 +5561,12 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         for index, name in enumerate(['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه']):
             date = date_key(start + timedelta(days=index))
             rows = [p for p in plans if p.plandate == date]
-            week.append(dict(name=name, date=date, total=len(rows), completed=sum(p.status == 'completed' for p in rows)))
+            week.append(dict(name=name, date=date, total=len(rows), completed=sum(p.status == 'complete' for p in rows)))
         day_plans = [p for p in plans if p.plandate == date_key(day)]
         customers = {}
         for batch in guid_batches([p.gcustomerid for p in day_plans]):
             customers.update({guid(c.gcustomerid): c for c in self.customers().filter(gcustomerid__in=batch)})
-        latest_reports = latest_customer_reports({p.gcustomerid for p in day_plans if p.status == 'completed'}) if not readonly else {}
+        latest_reports = latest_customer_reports({p.gcustomerid for p in day_plans if p.status == 'complete'}) if not readonly else {}
         cards = []
         for plan in day_plans:
             customer = customers.get(guid(plan.gcustomerid))
@@ -5611,7 +5611,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                 reconcile(existing)
                 if request.POST.get('action') == 'replan':
                     source = next((p for p in existing if guid(p.gplanid) == guid(request.POST.get('plan'))), None)
-                    if source is None or source.status != 'completed':
+                    if source is None or source.status != 'complete':
                         raise ValidationError('فقط بازدید تکمیل‌شده قابل برنامه‌ریزی مجدد است.')
                     target = parse_date(request.POST.get('target'))
                     if target <= day or target < today() or target.weekday() == 6:
@@ -5644,7 +5644,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                         raise ValidationError('یک یا چند مشتری نامعتبر یا غیرفعال است.')
                     old = {guid(p.gcustomerid) for p in existing}
                     for p in existing:
-                        if guid(p.gcustomerid) not in ids and p.status != 'completed':
+                        if guid(p.gcustomerid) not in ids and p.status != 'complete':
                             Visitplans.objects.using('plus').filter(gplanid=p.gplanid).delete()
                     for key in ids - old:
                         insert_plan(visitor.gvisitorid, chosen[key], creator, date_key(day))
