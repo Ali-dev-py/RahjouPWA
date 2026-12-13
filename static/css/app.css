@@ -1561,3 +1561,7 @@ textarea {
 .page-planning .plan-customer[data-completed="1"] { border-inline-start:3px solid #33956d; }
 .page-planning .plan-summary-card { background:#fff; border:1px solid #d7e8df; box-shadow:0 2px 8px rgb(30 50 80 / 4%); }
 .page-planning .plan-add:hover { color:#245c48; border-color:#82b79c; background:#f2f9f5; }
+
+.page-planning .plan-remove { display:inline-flex; align-items:center; justify-content:center; padding:.45rem; min-width:2.75rem; min-height:2.75rem; border:0; background:transparent; }
+.page-planning .plan-remove:hover { background:#fff0f0; }
+.page-planning .plan-remove .material-symbols-outlined { font-size:1.25rem; }

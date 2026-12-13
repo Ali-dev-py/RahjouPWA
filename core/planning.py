@@ -60,7 +60,7 @@ def reconcile(plans):
     current = date_key(today())
     for plan in plans:
         report = by_key.get((guid(plan.gvisitorid), guid(plan.gcustomerid), plan.plandate))
-        status = 'completed' if report else ('unvisited' if plan.plandate < current else 'pending')
+        status = 'complete' if report or plan.status in ('complete', 'completed') else ('missed' if plan.plandate < current else 'pending')
         if plan.status != status:
             Visitplans.objects.using('plus').filter(gplanid=plan.gplanid).update(status=status)
             plan.status = status
