@@ -65,3 +65,18 @@ def reconcile(plans):
             Visitplans.objects.using('plus').filter(gplanid=plan.gplanid).update(status=status)
             plan.status = status
     return by_key
+
+
+def latest_customer_reports(customer_ids):
+    """Latest row per customer for planner disclosures, independently of plan date.
+
+    Completion still requires the assigned visitor's recording on the plan date.
+    Do not fall back to an older summary if the newest report is still processing.
+    """
+    latest = {}
+    for batch in guid_batches(customer_ids):
+        reports = Visitreports.objects.using('plus').filter(gcustomerid__in=batch).only(
+            'gvisitid', 'gcustomerid', 'summary', 'visitid').order_by('-visitid', '-gvisitid')
+        for report in reports:
+            latest.setdefault(guid(report.gcustomerid), report)
+    return latest

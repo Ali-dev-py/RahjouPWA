@@ -5539,7 +5539,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         return reverse('core:crm_planning_day') + '?' + urlencode({'visitor': visitor.gvisitorid, 'date': day})
 
     def get(self, request):
-        from .planning import today, date_key, reconcile
+        from .planning import today, date_key, reconcile, latest_customer_reports
         try:
             visitors, visitor, readonly, day = self.selection(request)
         except ValidationError as exc:
@@ -5556,7 +5556,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             end = start + timedelta(days=5)
             plans = list(Visitplans.objects.using('plus').filter(gvisitorid__in=variants([visitor.gvisitorid]),
                 plandate__gte=date_key(start), plandate__lte=date_key(end)).order_by('planid'))
-        report_map = reconcile(plans)
+        reconcile(plans)
         week = []
         for index, name in enumerate(['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه']):
             date = date_key(start + timedelta(days=index))
@@ -5566,10 +5566,11 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         customers = {}
         for batch in guid_batches([p.gcustomerid for p in day_plans]):
             customers.update({guid(c.gcustomerid): c for c in self.customers().filter(gcustomerid__in=batch)})
+        latest_reports = latest_customer_reports({p.gcustomerid for p in day_plans if p.status == 'completed'}) if not readonly else {}
         cards = []
         for plan in day_plans:
             customer = customers.get(guid(plan.gcustomerid))
-            report = report_map.get((guid(plan.gvisitorid), guid(plan.gcustomerid), plan.plandate))
+            report = latest_reports.get(guid(plan.gcustomerid))
             cards.append(dict(plan=plan, customer=customer, name=customer.custname if customer else 'مشتری غیرفعال',
                               summary=report.summary if report else None))
         editable = day_mode and not readonly and day >= today() and day.weekday() != 6 and visitor is not None

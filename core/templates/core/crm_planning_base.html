@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load static i18n_extras %}
 {% block title %}برنامه بازدید | رهجو{% endblock %}
-{% block body_class %}app-body page-crm page-planning has-bottom-nav{% endblock %}
+{% block body_class %}app-body page-crm page-planning {% if day_mode %}planning-day-page{% endif %} has-bottom-nav{% endblock %}
 {% block content %}
 {% if day_mode %}{% include "partials/_app_header.html" with heading="برنامه روزانه" back_url=week_url %}{% else %}{% include "partials/_app_header.html" with heading="برنامه بازدید" back_url_name="core:crm_home" %}{% endif %}
 <main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
