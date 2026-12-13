@@ -1551,3 +1551,13 @@ textarea {
 .page-planning .plan-customer:has(.plan-summary-toggle) { cursor:pointer; }
 .page-planning .plan-summary-toggle[aria-expanded="true"] .material-symbols-outlined { transform:rotate(180deg); }
 @media(max-width:380px) { .plan-week-nav { flex-wrap:wrap; } .plan-week-nav > strong { order:-1; flex-basis:100%; text-align:center; } .plan-day-heading { flex-wrap:wrap; } }
+
+/* Daily planning is a plain heading, followed by familiar CRM customer rows. */
+.planning-day-page .crm-heading { border:0; background:transparent; box-shadow:none; padding-inline:0; }
+.page-planning .plan-customer { border:1px solid #d7e8df; box-shadow:0 3px 12px rgb(30 50 80 / 3%); }
+.plan-customer-main { min-height:2.75rem; }
+.plan-customer-main > .flex-grow-1 { min-width:0; overflow-wrap:anywhere; }
+.plan-completed-tick { color:#198754; font-size:1.15rem; vertical-align:middle; }
+.page-planning .plan-customer[data-completed="1"] { border-inline-start:3px solid #33956d; }
+.page-planning .plan-summary-card { background:#fff; border:1px solid #d7e8df; box-shadow:0 2px 8px rgb(30 50 80 / 4%); }
+.page-planning .plan-add:hover { color:#245c48; border-color:#82b79c; background:#f2f9f5; }

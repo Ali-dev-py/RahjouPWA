@@ -14,12 +14,13 @@
     const add = (id, name) => {
         if (rows().some(row => canonical(row.dataset.id) === canonical(id))) return;
         document.getElementById('plan-empty')?.remove();
-        const row = document.createElement('article'); row.className = 'plan-customer card border-0 rounded-4 p-3'; row.dataset.id = id; row.dataset.name = name;
+        const row = document.createElement('article'); row.className = 'plan-customer card rounded-4 p-3'; row.dataset.id = id; row.dataset.name = name;
         const input = document.createElement('input'); input.type = 'hidden'; input.name = 'customers'; input.value = id;
-        const line = document.createElement('div'); line.className = 'd-flex justify-content-between align-items-center gap-2';
-        const label = document.createElement('strong'); label.textContent = name;
+        const line = document.createElement('div'); line.className = 'plan-customer-main d-flex align-items-center gap-2';
+        const avatar = document.createElement('span'); avatar.className = 'crm-avatar material-symbols-outlined'; avatar.textContent = 'person'; avatar.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('strong'); label.textContent = name; label.className = 'flex-grow-1';
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-sm btn-outline-danger plan-remove'; remove.textContent = 'حذف'; remove.setAttribute('aria-label','حذف ' + name);
-        line.append(label, remove); row.append(input, line); list.append(row);
+        line.append(avatar, label, remove); row.append(input, line); list.append(row);
     };
     if (editable) {
         if (new URLSearchParams(location.search).has('saved')) storage.clear();
@@ -42,19 +43,31 @@
             form.append(input);
         });
         const bulk = document.getElementById('plan-area-add');
-        bulk.addEventListener('click', async () => {
-            const area = document.getElementById('plan-area').value;
+        const areaSelect = document.getElementById('plan-area');
+        const loadArea = async () => {
+            const area = areaSelect.value;
             const feedback = document.getElementById('plan-feedback');
             if (!area) {feedback.textContent = 'منطقه را انتخاب کنید.'; return;}
-            bulk.disabled = true;
+            bulk.disabled = true; areaSelect.disabled = true;
+            const save = form.querySelector('button[type="submit"]');
+            save.disabled = true;
+            feedback.textContent = 'در حال دریافت مشتریان منطقه…';
             try {
-                const response = await fetch(bulk.dataset.url + '?area=' + encodeURIComponent(area), {headers:{Accept:'application/json'}});
-                if (!response.ok) throw new Error();
-                const data = await response.json(); data.customers.forEach(c => add(c.gcustomerid, c.custname)); persist();
-                feedback.textContent = 'مشتریان منطقه به فهرست اضافه شدند؛ برای ثبت نهایی ذخیره کنید.';
-            } catch {feedback.textContent = 'دریافت مشتریان انجام نشد؛ دوباره تلاش کنید.';}
-            finally {bulk.disabled = false;}
-        });
+                const response = await fetch(areaSelect.dataset.url + '?area=' + encodeURIComponent(area), {headers:{Accept:'application/json'}});
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'دریافت مشتریان انجام نشد؛ دوباره تلاش کنید.');
+                const ids = new Set(rows().map(row => canonical(row.dataset.id)));
+                data.customers.forEach(c => ids.add(canonical(c.gcustomerid)));
+                if (ids.size > 5000) throw new Error('حداکثر ۵۰۰۰ مشتری در یک روز قابل ثبت است.');
+                data.customers.forEach(c => add(c.gcustomerid, c.custname)); persist();
+                feedback.textContent = data.customers.length
+                    ? 'مشتریان منطقه اضافه شدند. می‌توانید مواردی را حذف یا با جستجوی نام اضافه کنید؛ سپس برنامه روز را ذخیره کنید.'
+                    : 'در این منطقه مشتری فعالی یافت نشد.';
+            } catch (error) {feedback.textContent = error.message || 'دریافت مشتریان انجام نشد؛ دوباره تلاش کنید.';}
+            finally {bulk.disabled = false; areaSelect.disabled = false; save.disabled = false;}
+        };
+        areaSelect.addEventListener('change', loadArea);
+        bulk.addEventListener('click', loadArea);
     }
     document.querySelectorAll('.plan-summary-toggle').forEach(button => button.addEventListener('click', () => {
         const content = document.getElementById(button.getAttribute('aria-controls')); content.hidden = !content.hidden;
