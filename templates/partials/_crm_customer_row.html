@@ -1,0 +1,11 @@
+{% load i18n_extras %}
+<a class="crm-customer-row" href="{{ customer_url }}">
+    <span class="crm-avatar material-symbols-outlined" aria-hidden="true">{% if customer.custtypecode == 1 %}person_add{% else %}person{% endif %}</span>
+    <span class="flex-grow-1 min-width-0">
+        <strong class="d-block">{{ customer.custname }}</strong>
+        <span class="small text-secondary">{{ customer.mobile|default:'—'|persian_digits }}</span>
+        {% if plan %}<span class="d-block small {% if plan.status == 'complete' %}text-success{% elif plan.status == 'missed' %}text-danger{% else %}text-secondary{% endif %}">{% if plan.status == 'complete' %}<span class="material-symbols-outlined plan-completed-tick" aria-hidden="true">check_circle</span> تکمیل‌شده{% elif plan.status == 'missed' %}بازدید نشده{% else %}در انتظار بازدید{% endif %}</span>{% endif %}
+    </span>
+    <span class="badge {% if customer.custtypecode == 1 %}bg-warning-subtle text-dark{% else %}bg-success-subtle text-success{% endif %}">{% if customer.custtypecode == 1 %}بالقوه{% else %}مشتری{% endif %}</span>
+    <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+</a>
