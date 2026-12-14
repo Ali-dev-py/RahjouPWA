@@ -5589,7 +5589,9 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             report = latest_reports.get(guid(plan.gcustomerid))
             cards.append(dict(plan=plan, customer=customer, name=customer.custname if customer else 'مشتری غیرفعال',
                               summary=report.summary if report else None))
-        editable = day_mode and not readonly and day >= today() and day.weekday() != 6 and visitor is not None
+        has_plan = bool(day_plans)
+        can_edit = day_mode and not readonly and day >= today() and day.weekday() != 6 and visitor is not None
+        editable = can_edit and (not has_plan or request.GET.get('edit') == '1')
         candidates = self.customers().none()
         query = request.GET.get('q', '').strip()[:100]
         if editable and query:
@@ -5599,7 +5601,8 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         candidate_page = Paginator(candidates.order_by('custname', 'customerid'), 30).get_page(request.GET.get('page'))
         from urllib.parse import urlencode
         week_url = reverse('core:crm_planning') + '?' + urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day), 'period': period})
-        candidate_query = urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day), 'q': query, 'period': period}) + '&'
+        candidate_query = urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day), 'q': query, 'period': period, 'edit': '1' if has_plan else '0'}) + '&'
+        view_url = self.day_url(visitor, date_key(day), period) if visitor else reverse('core:crm_planning')
         day_name = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'][day.weekday()]
         return render(request, 'core/crm_planning_day.html' if day_mode else 'core/crm_planning.html', dict(visitors=visitors, visitor=visitor, readonly=readonly,
             date=date_key(day), day_name=day_name, week_url=week_url, candidate_query=candidate_query,
@@ -5608,6 +5611,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             next_date=date_key(next_month if period == 'month' else start+timedelta(days=7)),
             is_past=day < today(), is_friday=day.weekday() == 6,
             week=week, day_mode=day_mode, cards=cards, editable=editable,
+            has_plan=has_plan, can_edit=can_edit, view_url=view_url, edit_url=view_url+'&edit=1',
             min_replan_gregorian=max(today(), day+timedelta(days=1)).togregorian().isoformat(),
             prev_week=date_key(start-timedelta(days=7)), next_week=date_key(start+timedelta(days=7)),
             areas=Areageography.objects.using('plus').order_by('name') if editable else [],
@@ -5645,6 +5649,13 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                 else:
                     if day < today() or day.weekday() == 6:
                         raise ValidationError('ویرایش برنامه گذشته یا جمعه مجاز نیست.')
+                    action = request.POST.get('action', 'create')
+                    if action not in ('create', 'update'):
+                        raise ValidationError('عملیات برنامه معتبر نیست.')
+                    if existing and action != 'update':
+                        return HttpResponse('برنامه قبلاً ثبت شده است؛ از ویرایش برنامه استفاده کنید.', status=409)
+                    if not existing and action == 'update':
+                        return HttpResponse('برنامه تغییر کرده است؛ صفحه را تازه کنید.', status=409)
                     # The posted final set is authoritative. Area expansion happens in the draft UI.
                     submitted = request.POST.getlist('customers')
                     if 'customers_json' in request.POST:
@@ -5655,8 +5666,8 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                         if not isinstance(submitted, list) or any(not isinstance(value, str) for value in submitted):
                             raise ValidationError('فهرست مشتریان معتبر نیست.')
                     ids = {guid(value) for value in submitted}
-                    if None in ids or '' in ids or len(ids) > 5000:
-                        raise ValidationError('فهرست مشتریان معتبر نیست (حداکثر ۵۰۰۰).')
+                    if not ids or None in ids or '' in ids or len(ids) > 5000:
+                        raise ValidationError('حداقل یک مشتری و حداکثر ۵۰۰۰ مشتری انتخاب کنید.')
                     chosen = {}
                     for batch in guid_batches(ids):
                         chosen.update({guid(c.gcustomerid): c.gcustomerid for c in self.customers().filter(gcustomerid__in=batch)})
