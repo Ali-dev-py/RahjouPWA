@@ -41,13 +41,12 @@
             form.querySelectorAll('input[name="customers"]').forEach(field => {field.disabled = true;});
             form.append(input);
         });
-        const bulk = document.getElementById('plan-area-add');
         const areaSelect = document.getElementById('plan-area');
         const loadArea = async () => {
             const area = areaSelect.value;
             const feedback = document.getElementById('plan-feedback');
             if (!area) {feedback.textContent = 'منطقه را انتخاب کنید.'; return;}
-            bulk.disabled = true; areaSelect.disabled = true;
+            areaSelect.disabled = true;
             const save = form.querySelector('button[type="submit"]');
             save.disabled = true;
             feedback.textContent = 'در حال دریافت مشتریان منطقه…';
@@ -60,13 +59,12 @@
                 if (ids.size > 5000) throw new Error('حداکثر ۵۰۰۰ مشتری در یک روز قابل ثبت است.');
                 data.customers.forEach(c => add(c.gcustomerid, c.custname)); persist();
                 feedback.textContent = data.customers.length
-                    ? 'مشتریان منطقه اضافه شدند. می‌توانید مواردی را حذف یا با جستجوی نام اضافه کنید؛ سپس برنامه روز را ذخیره کنید.'
+                    ? ''
                     : 'در این منطقه مشتری فعالی یافت نشد.';
             } catch (error) {feedback.textContent = error.message || 'دریافت مشتریان انجام نشد؛ دوباره تلاش کنید.';}
-            finally {bulk.disabled = false; areaSelect.disabled = false; save.disabled = false;}
+            finally {areaSelect.disabled = false; save.disabled = false;}
         };
         areaSelect.addEventListener('change', loadArea);
-        bulk.addEventListener('click', loadArea);
     }
     document.querySelectorAll('.plan-summary-toggle').forEach(button => button.addEventListener('click', () => {
         const content = document.getElementById(button.getAttribute('aria-controls')); content.hidden = !content.hidden;

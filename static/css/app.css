@@ -1520,7 +1520,7 @@ textarea {
 .plan-customer { box-shadow:0 2px 12px rgb(28 78 55 / 4%); }
 .plan-summary-toggle { border:0; padding:0; background:none; color:#245c48; font-weight:700; display:flex; align-items:center; text-align:start; }
 .plan-summary { white-space:pre-wrap; line-height:1.9; font-size:.9rem; padding:1rem; border-radius:.75rem; background:#edf7f1; }
-.plan-save-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; margin-top:1rem; padding:1rem; background:#e3f1e9; border-radius:1rem; }
+.plan-save-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; margin-top:1rem; padding:0; background:transparent; border:0; border-radius:0; }
 .plan-save-bar > span { flex:1 0 100%; }
 .plan-results { max-height:18rem; overflow:auto; }
 .plan-dialog { border:0; border-radius:1.25rem; padding:1.25rem; width:min(94vw,26rem); max-height:90dvh; overflow:auto; color:#233e32; }
@@ -1567,3 +1567,6 @@ textarea {
 .page-planning .plan-remove .material-symbols-outlined { font-size:1.25rem; }
 
 .plan-day--closed { background:#edf1ef; color:#6d7b74; box-shadow:none; }
+
+.plan-day.plan-day--today { border:2px solid #20785b; background:#e5f4ec; box-shadow:0 0 0 2px rgb(32 120 91 / 10%); }
+.plan-day .plan-today-badge { align-self:center; padding:.15rem .6rem; border-radius:1rem; background:#20785b; color:#fff; font-weight:700; font-size:.7rem; }
