@@ -5568,14 +5568,14 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         for index, name in enumerate(['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه']):
             date = date_key(start + timedelta(days=index))
             rows = [p for p in plans if p.plandate == date]
-            week.append(dict(name=name, date=date, total=len(rows), completed=sum(p.status == 'complete' for p in rows)))
+            week.append(dict(name=name, date=date, is_today=date == date_key(today()), total=len(rows), completed=sum(p.status == 'complete' for p in rows)))
         month_days = []
         cursor = month_start
         day_names = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه']
         while cursor < next_month:
             date = date_key(cursor)
             rows = [p for p in plans if p.plandate == date]
-            month_days.append(dict(date=date, name=day_names[cursor.weekday()], friday=cursor.weekday() == 6,
+            month_days.append(dict(date=date, name=day_names[cursor.weekday()], is_today=date == date_key(today()), friday=cursor.weekday() == 6,
                 total=len(rows), completed=sum(p.status == 'complete' for p in rows)))
             cursor += timedelta(days=1)
         day_plans = [p for p in plans if p.plandate == date_key(day)] if day_mode else []
