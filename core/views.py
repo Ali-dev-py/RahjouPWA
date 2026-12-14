@@ -5370,7 +5370,9 @@ class CRMCustomerView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustom
             if plan:
                 from urllib.parse import urlencode
                 context['plan_back_url'] = reverse('core:crm_planning_day') + '?' + urlencode(
-                    {'visitor': plan.gvisitorid, 'date': plan.plandate})
+                    {'visitor': plan.gvisitorid, 'date': plan.plandate,
+                     'period': 'month' if self.request.GET.get('period') == 'month' else 'week'})
+                context['plan_period'] = 'month' if self.request.GET.get('period') == 'month' else 'week'
                 context['source_plan'] = plan.gplanid
         context.update(customer=customer, report_page=Paginator(reports, 15).get_page(self.request.GET.get('page')),
                        can_record=visitor is not None, crm_visitor_id=str(visitor.gvisitorid) if visitor else None)
@@ -5534,9 +5536,9 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         return Tblcustomer.objects.using('plus').filter(custtypecode__in=[1, 2]).filter(
             Q(deleteddate__isnull=True) | Q(deleteddate=''))
 
-    def day_url(self, visitor, day):
+    def day_url(self, visitor, day, period='week'):
         from urllib.parse import urlencode
-        return reverse('core:crm_planning_day') + '?' + urlencode({'visitor': visitor.gvisitorid, 'date': day})
+        return reverse('core:crm_planning_day') + '?' + urlencode({'visitor': visitor.gvisitorid, 'date': day, 'period': period})
 
     def get(self, request):
         from .planning import today, date_key, reconcile, latest_customer_reports
@@ -5544,6 +5546,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             visitors, visitor, readonly, day = self.selection(request)
         except ValidationError as exc:
             return HttpResponse(exc.messages[0], status=400)
+        period = 'month' if request.GET.get('period') == 'month' else 'week'
         start = day - timedelta(days=day.weekday())  # jdatetime: Saturday == 0
         day_mode = getattr(self, 'day_page', False)
         if not day_mode and request.GET.get('day') == '1' and visitor:
@@ -5551,18 +5554,31 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             return redirect(reverse('core:crm_planning_day') + '?' + request.GET.urlencode())
         if day_mode and visitor is None:
             return redirect('core:crm_planning')
+        month_start = day.replace(day=1)
+        next_month = month_start.replace(year=day.year+1, month=1) if day.month == 12 else month_start.replace(month=day.month+1)
+        prev_month = (month_start-timedelta(days=1)).replace(day=1)
+        range_start = day if day_mode else (month_start if period == 'month' else start)
+        range_end = day if day_mode else (next_month-timedelta(days=1) if period == 'month' else start+timedelta(days=5))
         plans = []
         if visitor:
-            end = start + timedelta(days=5)
             plans = list(Visitplans.objects.using('plus').filter(gvisitorid__in=variants([visitor.gvisitorid]),
-                plandate__gte=date_key(start), plandate__lte=date_key(end)).order_by('planid'))
+                plandate__gte=date_key(range_start), plandate__lte=date_key(range_end)).order_by('planid'))
         reconcile(plans)
         week = []
         for index, name in enumerate(['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه']):
             date = date_key(start + timedelta(days=index))
             rows = [p for p in plans if p.plandate == date]
             week.append(dict(name=name, date=date, total=len(rows), completed=sum(p.status == 'complete' for p in rows)))
-        day_plans = [p for p in plans if p.plandate == date_key(day)]
+        month_days = []
+        cursor = month_start
+        day_names = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه']
+        while cursor < next_month:
+            date = date_key(cursor)
+            rows = [p for p in plans if p.plandate == date]
+            month_days.append(dict(date=date, name=day_names[cursor.weekday()], friday=cursor.weekday() == 6,
+                total=len(rows), completed=sum(p.status == 'complete' for p in rows)))
+            cursor += timedelta(days=1)
+        day_plans = [p for p in plans if p.plandate == date_key(day)] if day_mode else []
         customers = {}
         for batch in guid_batches([p.gcustomerid for p in day_plans]):
             customers.update({guid(c.gcustomerid): c for c in self.customers().filter(gcustomerid__in=batch)})
@@ -5582,11 +5598,15 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                 candidates = candidates.filter(Q(custname__icontains=word) | Q(custname__icontains=word.replace('ی', 'ي').replace('ک', 'ك')))
         candidate_page = Paginator(candidates.order_by('custname', 'customerid'), 30).get_page(request.GET.get('page'))
         from urllib.parse import urlencode
-        week_url = reverse('core:crm_planning') + '?' + urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day)})
-        candidate_query = urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day), 'q': query}) + '&'
+        week_url = reverse('core:crm_planning') + '?' + urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day), 'period': period})
+        candidate_query = urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day), 'q': query, 'period': period}) + '&'
         day_name = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'][day.weekday()]
         return render(request, 'core/crm_planning_day.html' if day_mode else 'core/crm_planning.html', dict(visitors=visitors, visitor=visitor, readonly=readonly,
             date=date_key(day), day_name=day_name, week_url=week_url, candidate_query=candidate_query,
+            period=period, month_days=month_days, month_title=day.strftime('%Y/%m'),
+            previous_date=date_key(prev_month if period == 'month' else start-timedelta(days=7)),
+            next_date=date_key(next_month if period == 'month' else start+timedelta(days=7)),
+            is_past=day < today(), is_friday=day.weekday() == 6,
             week=week, day_mode=day_mode, cards=cards, editable=editable,
             min_replan_gregorian=max(today(), day+timedelta(days=1)).togregorian().isoformat(),
             prev_week=date_key(start-timedelta(days=7)), next_week=date_key(start+timedelta(days=7)),
@@ -5649,7 +5669,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                     for key in ids - old:
                         insert_plan(visitor.gvisitorid, chosen[key], creator, date_key(day))
             messages.success(request, 'برنامه ذخیره شد.')
-            return redirect(self.day_url(visitor, date_key(day)) + '&saved=1')
+            return redirect(self.day_url(visitor, date_key(day), 'month' if request.POST.get('period') == 'month' else 'week') + '&saved=1')
         except ValidationError as exc:
             return HttpResponse(exc.messages[0], status=400)
 

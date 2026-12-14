@@ -1565,3 +1565,5 @@ textarea {
 .page-planning .plan-remove { display:inline-flex; align-items:center; justify-content:center; padding:.45rem; min-width:2.75rem; min-height:2.75rem; border:0; background:transparent; }
 .page-planning .plan-remove:hover { background:#fff0f0; }
 .page-planning .plan-remove .material-symbols-outlined { font-size:1.25rem; }
+
+.plan-day--closed { background:#edf1ef; color:#6d7b74; box-shadow:none; }
