@@ -14,15 +14,16 @@
     const add = (id, name) => {
         if (rows().some(row => canonical(row.dataset.id) === canonical(id))) return;
         document.getElementById('plan-empty')?.remove();
-        const row = document.createElement('article'); row.className = 'plan-customer card rounded-4 p-3'; row.dataset.id = id; row.dataset.name = name;
+        const row = document.createElement('article'); row.className = 'plan-customer card crm-plan-customer'; row.dataset.id = id; row.dataset.name = name;
         const input = document.createElement('input'); input.type = 'hidden'; input.name = 'customers'; input.value = id;
-        const line = document.createElement('div'); line.className = 'plan-customer-main d-flex align-items-center gap-2';
+        const line = document.createElement('div'); line.className = 'plan-customer-main crm-customer-row';
+        const avatar = document.createElement('span'); avatar.className = 'crm-avatar material-symbols-outlined'; avatar.textContent = 'person'; avatar.setAttribute('aria-hidden', 'true');
         const label = document.createElement('strong'); label.textContent = name; label.className = 'flex-grow-1';
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-sm btn-outline-danger plan-remove'; const trash = document.createElement('span'); trash.className = 'material-symbols-outlined'; trash.textContent = 'delete'; trash.setAttribute('aria-hidden', 'true'); remove.append(trash); remove.setAttribute('aria-label','حذف ' + name);
-        line.append(label, remove); row.append(input, line); list.append(row);
+        line.append(avatar, label, remove); row.append(input, line); list.append(row);
     };
+    if (new URLSearchParams(location.search).has('saved')) storage.clear();
     if (editable) {
-        if (new URLSearchParams(location.search).has('saved')) storage.clear();
         const draft = storage.get();
         if (draft && Date.now() - draft.time < 4 * 3600000 && Array.isArray(draft.rows)) {
             const selected = new Set(draft.rows.map(row => canonical(row.id)));
@@ -33,7 +34,10 @@
         list.addEventListener('click', event => {const button = event.target.closest('.plan-remove'); if (button) {button.closest('.plan-customer').remove(); persist();}});
         // Clear only when the server confirms success through its redirect URL marker.
         if (new URLSearchParams(location.search).has('saved')) storage.clear();
-        document.getElementById('plan-reset').addEventListener('click', () => {storage.clear(); location.reload();});
+        document.getElementById('plan-reset').addEventListener('click', event => {
+            storage.clear();
+            if (event.currentTarget.tagName !== 'A') location.reload();
+        });
         form.addEventListener('submit', () => {
             // One bounded JSON field avoids Django's 1000-field limit for bulk plans.
             const input = document.createElement('input'); input.type = 'hidden'; input.name = 'customers_json';
