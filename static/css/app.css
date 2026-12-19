@@ -1581,3 +1581,6 @@ textarea {
 .page-planning .crm-plan-customer .crm-customer-row { border:0; box-shadow:none; border-radius:inherit; margin:0; }
 .page-planning .crm-plan-customer .plan-summary-card { margin:0 .85rem .85rem; }
 @media(max-width:380px) { .crm-plan-customer .crm-customer-row { flex-wrap:wrap; } }
+
+.crm-chat-readonly .app-main { padding-bottom:2rem; }
+.page-planning .plan-customer[data-customer-url]:not([data-customer-url=""]) { cursor:pointer; }

@@ -5384,8 +5384,22 @@ class CRMCustomerView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustom
                      'period': 'month' if self.request.GET.get('period') == 'month' else 'week'})
                 context['plan_period'] = 'month' if self.request.GET.get('period') == 'month' else 'week'
                 context['source_plan'] = plan.gplanid
+        context['crm_readonly'] = not is_visitor(self.request.plus_user)
+        if not source and self.request.GET.get('from_day'):
+            from .planning import parse_date, date_key
+            try:
+                return_day = date_key(parse_date(self.request.GET['from_day']))
+                return_visitor = visitor.gvisitorid if visitor else self.request.GET.get('visitor', '')
+                return_visitor = str(uuid.UUID(str(return_visitor)))
+                from urllib.parse import urlencode
+                context['day_return_query'] = urlencode({'from_day': return_day, 'visitor': return_visitor,
+                    'period': 'month' if self.request.GET.get('period') == 'month' else 'week'})
+                context['plan_back_url'] = reverse('core:crm_planning_day') + '?' + urlencode(
+                    {'date': return_day, 'visitor': return_visitor, 'period': self.request.GET.get('period', 'week')})
+            except (ValueError, ValidationError):
+                pass
         context.update(customer=customer, report_page=Paginator(reports, 15).get_page(self.request.GET.get('page')),
-                       can_record=visitor is not None, crm_visitor_id=str(visitor.gvisitorid) if visitor else None)
+                       can_record=is_visitor(self.request.plus_user) and visitor is not None, crm_visitor_id=str(visitor.gvisitorid) if visitor else None)
         return context
 
 
@@ -5551,7 +5565,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         return reverse('core:crm_planning_day') + '?' + urlencode({'visitor': visitor.gvisitorid, 'date': day, 'period': period})
 
     def get(self, request):
-        from .planning import today, date_key, reconcile, latest_customer_reports
+        from .planning import today, date_key, reconcile
         try:
             visitors, visitor, readonly, day = self.selection(request)
         except ValidationError as exc:
@@ -5592,13 +5606,19 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         customers = {}
         for batch in guid_batches([p.gcustomerid for p in day_plans]):
             customers.update({guid(c.gcustomerid): c for c in self.customers().filter(gcustomerid__in=batch)})
-        latest_reports = latest_customer_reports({p.gcustomerid for p in day_plans if p.status == 'complete'}) if not readonly else {}
         cards = []
         for plan in day_plans:
             customer = customers.get(guid(plan.gcustomerid))
-            report = latest_reports.get(guid(plan.gcustomerid))
-            cards.append(dict(plan=plan, customer=customer, name=customer.custname if customer else 'مشتری غیرفعال',
-                              summary=report.summary if report else None))
+            cards.append(dict(plan=plan, customer=customer, name=customer.custname if customer else 'مشتری غیرفعال'))
+        unplanned_customers = []
+        if day_mode and visitor:
+            planned_ids = {guid(p.gcustomerid) for p in day_plans}
+            visited_ids = {guid(value) for value in Visitreports.objects.using('plus').filter(
+                gvisitorid__in=variants([visitor.gvisitorid]), visitdate=date_key(day)
+            ).exclude(audiopath__isnull=True).exclude(audiopath='').values_list('gcustomerid', flat=True)}
+            for batch in guid_batches(visited_ids - planned_ids):
+                unplanned_customers.extend(self.customers().filter(gcustomerid__in=batch))
+            unplanned_customers.sort(key=lambda c: _name_key(c.custname))
         has_plan = bool(day_plans)
         can_edit = day_mode and not readonly and day >= today() and day.weekday() != 6 and visitor is not None
         editable = can_edit and (not has_plan or request.GET.get('edit') == '1')
@@ -5621,7 +5641,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             next_date=date_key(next_month if period == 'month' else start+timedelta(days=7)),
             is_past=day < today(), is_friday=day.weekday() == 6,
             week=week, day_mode=day_mode, cards=cards, editable=editable,
-            has_plan=has_plan, can_edit=can_edit, view_url=view_url, edit_url=view_url+'&edit=1',
+            unplanned_customers=unplanned_customers, has_plan=has_plan, can_edit=can_edit, view_url=view_url, edit_url=view_url+'&edit=1',
             min_replan_gregorian=max(today(), day+timedelta(days=1)).togregorian().isoformat(),
             prev_week=date_key(start-timedelta(days=7)), next_week=date_key(start+timedelta(days=7)),
             areas=Areageography.objects.using('plus').order_by('name') if editable else [],
