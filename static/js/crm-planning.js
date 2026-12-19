@@ -9,18 +9,26 @@
         set: value => {try {sessionStorage.setItem(key, JSON.stringify(value));} catch {}},
         clear: () => {try {sessionStorage.removeItem(key);} catch {}}};
     const rows = () => Array.from(list?.querySelectorAll('.plan-customer') || []);
-    const persist = () => storage.set({rows: rows().map(row => ({id:row.dataset.id, name:row.dataset.name})), time:Date.now()});
+    const persist = () => storage.set({rows: rows().map(row => ({id:row.dataset.id, name:row.dataset.name, mobile:row.dataset.mobile, area:row.dataset.area, last_visit:row.dataset.lastVisit})), time:Date.now()});
     const canonical = id => id.toLowerCase().replace(/[{}]/g, '');
-    const add = (id, name) => {
+    const add = (id, name, metadata = {}) => {
         if (rows().some(row => canonical(row.dataset.id) === canonical(id))) return;
         document.getElementById('plan-empty')?.remove();
-        const row = document.createElement('article'); row.className = 'plan-customer card crm-plan-customer'; row.dataset.id = id; row.dataset.name = name;
+        const row = document.createElement('article'); row.className = 'plan-customer card crm-plan-customer'; row.dataset.id = id; row.dataset.name = name; row.dataset.mobile = metadata.mobile || ''; row.dataset.area = metadata.area || ''; row.dataset.lastVisit = metadata.last_visit || '';
         const input = document.createElement('input'); input.type = 'hidden'; input.name = 'customers'; input.value = id;
         const line = document.createElement('div'); line.className = 'plan-customer-main crm-customer-row';
         const avatar = document.createElement('span'); avatar.className = 'crm-avatar material-symbols-outlined'; avatar.textContent = 'person'; avatar.setAttribute('aria-hidden', 'true');
-        const label = document.createElement('strong'); label.textContent = name; label.className = 'flex-grow-1';
+        const label = document.createElement('strong'); label.textContent = name; label.className = 'd-block';
+        const identity = document.createElement('span'); identity.className = 'crm-customer-identity flex-grow-1 min-width-0'; identity.append(label);
+        const fa = value => String(value).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+        if (metadata.mobile) {const phone = document.createElement('span'); phone.className = 'crm-customer-phone'; phone.textContent = fa(metadata.mobile); identity.append(phone);}
+        const tags = document.createElement('span'); tags.className = 'crm-customer-tags';
+        for (const [value, cls, prefix] of [[metadata.area, 'crm-area-tag', ''], [metadata.last_visit, 'crm-visit-tag', 'آخرین بازدید ']]) {
+            if (!value) continue; const tag = document.createElement('span'); tag.className = cls; tag.textContent = prefix + fa(value); tags.append(tag);
+        }
+        identity.append(tags);
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-sm btn-outline-danger plan-remove'; const trash = document.createElement('span'); trash.className = 'material-symbols-outlined'; trash.textContent = 'delete'; trash.setAttribute('aria-hidden', 'true'); remove.append(trash); remove.setAttribute('aria-label','حذف ' + name);
-        line.append(avatar, label, remove); row.append(input, line); list.append(row);
+        line.append(avatar, identity, remove); row.append(input, line); list.append(row);
     };
     if (new URLSearchParams(location.search).has('saved')) storage.clear();
     if (editable) {
@@ -28,9 +36,9 @@
         if (draft && Date.now() - draft.time < 4 * 3600000 && Array.isArray(draft.rows)) {
             const selected = new Set(draft.rows.map(row => canonical(row.id)));
             rows().forEach(row => {if (!selected.has(canonical(row.dataset.id)) && row.dataset.completed !== '1') row.remove();});
-            draft.rows.forEach(row => add(row.id, row.name));
+            draft.rows.forEach(row => add(row.id, row.name, row));
         }
-        document.querySelectorAll('.plan-add').forEach(button => button.addEventListener('click', () => {add(button.dataset.id, button.dataset.name); persist();}));
+        document.querySelectorAll('.plan-add').forEach(button => button.addEventListener('click', () => {add(button.dataset.id, button.dataset.name, {mobile:button.dataset.mobile, area:button.dataset.area, last_visit:button.dataset.lastVisit}); persist();}));
         list.addEventListener('click', event => {const button = event.target.closest('.plan-remove'); if (button) {button.closest('.plan-customer').remove(); persist();}});
         // Clear only when the server confirms success through its redirect URL marker.
         if (new URLSearchParams(location.search).has('saved')) storage.clear();
@@ -61,7 +69,7 @@
                 const ids = new Set(rows().map(row => canonical(row.dataset.id)));
                 data.customers.forEach(c => ids.add(canonical(c.gcustomerid)));
                 if (ids.size > 5000) throw new Error('حداکثر ۵۰۰۰ مشتری در یک روز قابل ثبت است.');
-                data.customers.forEach(c => add(c.gcustomerid, c.custname)); persist();
+                data.customers.forEach(c => add(c.gcustomerid, c.custname, c)); persist();
                 feedback.textContent = data.customers.length
                     ? ''
                     : 'در این منطقه مشتری فعالی یافت نشد.';
