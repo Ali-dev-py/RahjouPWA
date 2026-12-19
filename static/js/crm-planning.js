@@ -76,7 +76,7 @@
     }));
     document.querySelectorAll('.plan-customer').forEach(card => card.addEventListener('click', event => {
         if (event.target.closest('button, a, input')) return;
-        card.querySelector('.plan-summary-toggle')?.click();
+        if (card.dataset.customerUrl) location.assign(card.dataset.customerUrl);
     }));
     const dialog = document.getElementById('plan-date-dialog');
     document.querySelectorAll('.plan-replan').forEach(button => button.addEventListener('click', () => {
