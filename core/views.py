@@ -5337,7 +5337,9 @@ class CRMHomeView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, TemplateView)
                 customers = customers.filter(Q(custname__icontains=word) |
                     Q(custname__icontains=word.replace('ی', 'ي').replace('ک', 'ك')))
             context['customer_page'] = Paginator(customers.only('gcustomerid', 'custname', 'custtypecode',
-                'mobile', 'custno').order_by('custname', 'customerid'), 24).get_page(self.request.GET.get('page'))
+                'mobile', 'custno', 'gareageoghrafiid').order_by('custname', 'customerid'), 24).get_page(self.request.GET.get('page'))
+            from .crm_cards import decorate_customers
+            context['customer_page'].object_list = decorate_customers(context['customer_page'].object_list)
         return context
 
 
@@ -5606,6 +5608,8 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         customers = {}
         for batch in guid_batches([p.gcustomerid for p in day_plans]):
             customers.update({guid(c.gcustomerid): c for c in self.customers().filter(gcustomerid__in=batch)})
+        from .crm_cards import decorate_customers
+        decorate_customers(customers.values())
         cards = []
         for plan in day_plans:
             customer = customers.get(guid(plan.gcustomerid))
@@ -5619,6 +5623,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             for batch in guid_batches(visited_ids - planned_ids):
                 unplanned_customers.extend(self.customers().filter(gcustomerid__in=batch))
             unplanned_customers.sort(key=lambda c: _name_key(c.custname))
+        decorate_customers(unplanned_customers)
         has_plan = bool(day_plans)
         can_edit = day_mode and not readonly and day >= today() and day.weekday() != 6 and visitor is not None
         editable = can_edit and (not has_plan or request.GET.get('edit') == '1')
@@ -5629,6 +5634,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             for word in _name_key(query).split():
                 candidates = candidates.filter(Q(custname__icontains=word) | Q(custname__icontains=word.replace('ی', 'ي').replace('ک', 'ك')))
         candidate_page = Paginator(candidates.order_by('custname', 'customerid'), 30).get_page(request.GET.get('page'))
+        candidate_page.object_list = decorate_customers(candidate_page.object_list)
         from urllib.parse import urlencode
         week_url = reverse('core:crm_planning') + '?' + urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day), 'period': period})
         candidate_query = urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day), 'q': query, 'period': period, 'edit': '1' if has_plan else '0'}) + '&'
@@ -5725,7 +5731,10 @@ class CRMPlanningAreaView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View)
             raise PermissionDenied()
         area = get_object_or_404(Areageography.objects.using('plus'), gareageographyid__iexact=str(request.GET.get('area', '')))
         customers = CRMPlanningView.customers(self).filter(gareageoghrafiid__in=variants([area.gareageographyid])).order_by('custname')
-        rows = list(customers.values('gcustomerid', 'custname')[:5001])
+        from .crm_cards import decorate_customers
+        rows = list(customers[:5001])
         if len(rows) > 5000:
             return JsonResponse({'error': 'این منطقه بیش از ۵۰۰۰ مشتری دارد؛ منطقه کوچک‌تری انتخاب کنید.'}, status=400)
-        return JsonResponse({'customers': rows})
+        decorate_customers(rows)
+        return JsonResponse({'customers': [dict(gcustomerid=c.gcustomerid, custname=c.custname,
+            mobile=c.mobile or '', area=c.crm_area, last_visit=c.crm_last_visit) for c in rows]})

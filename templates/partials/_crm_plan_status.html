@@ -1,0 +1,1 @@
+<span class="crm-plan-status crm-plan-status--{{ plan.status }}"><span class="material-symbols-outlined" aria-hidden="true">{% if plan.status == 'complete' %}check_circle{% elif plan.status == 'missed' %}event_busy{% else %}schedule{% endif %}</span>{% if plan.status == 'complete' %}تکمیل‌شده{% elif plan.status == 'missed' %}بازدید نشده{% else %}در انتظار{% endif %}</span>

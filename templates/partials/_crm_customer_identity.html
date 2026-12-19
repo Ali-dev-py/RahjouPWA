@@ -1,0 +1,11 @@
+{% load i18n_extras %}
+<span class="crm-avatar material-symbols-outlined" aria-hidden="true">person</span>
+<span class="crm-customer-identity flex-grow-1 min-width-0">
+    <strong class="d-block">{{ customer.custname }}</strong>
+    {% if customer.mobile %}<span class="crm-customer-phone">{{ customer.mobile|persian_digits }}</span>{% endif %}
+    <span class="crm-customer-tags">
+        {% if customer.crm_area %}<span class="crm-area-tag"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ customer.crm_area }}</span>{% endif %}
+        {% if customer.crm_last_visit %}<span class="crm-visit-tag"><span class="material-symbols-outlined" aria-hidden="true">history</span><span>آخرین بازدید {{ customer.crm_last_visit|persian_digits }}</span></span>{% endif %}
+        {% if plan %}{% include "partials/_crm_plan_status.html" with plan=plan only %}{% endif %}
+    </span>
+</span>
