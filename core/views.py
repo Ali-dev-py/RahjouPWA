@@ -5304,7 +5304,8 @@ class InventoryBalancesView(InventoryAccessMixin, View):
 
 class InventoryReservedView(InventoryAccessMixin, View):
     def get(self, request):
-        from .inventory import valid_guid
+        from .inventory import valid_guid, DIGITS
+        from .income_report import name_key
         from .inventory_balances import reserved_balances
         inventories = list(Tblinv.objects.using('plus').all().order_by('invname'))
         for inventory in inventories:
@@ -5312,12 +5313,22 @@ class InventoryReservedView(InventoryAccessMixin, View):
         raw = request.GET.get('inventory', '').strip()
         selected = valid_guid(raw)
         inventory = next((inv for inv in inventories if guid(inv.ginvid) == selected), None)
-        context = dict(inventories=inventories, selected_inventory=selected, inventory=inventory)
+        query = request.GET.get('q', '').strip()
+        sort = request.GET.get('sort', 'name')
+        if sort not in ('name', 'amount_desc', 'amount_asc'):
+            sort = 'name'
+        context = dict(inventories=inventories, selected_inventory=selected, inventory=inventory, query=query, sort=sort)
         if raw and inventory is None:
             context['error'] = 'انبار انتخاب‌شده معتبر نیست.'
             return render(request, 'core/inventory_reserved.html', context, status=400)
         if inventory:
-            context['reserved_rows'] = reserved_balances(inventory)
+            rows = reserved_balances(inventory)
+            if query:
+                needle = name_key(query.translate(DIGITS)).casefold()
+                rows = [row for row in rows if needle in name_key((row['name'] or '').translate(DIGITS)).casefold()]
+            if sort != 'name':
+                rows.sort(key=lambda row: row['amount'], reverse=sort == 'amount_desc')
+            context['reserved_rows'] = rows
         return render(request, 'core/inventory_reserved.html', context)
 
 
