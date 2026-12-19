@@ -5298,8 +5298,27 @@ class InventoryBalancesView(InventoryAccessMixin, View):
             if sort != 'name':
                 rows = sorted(rows, key=lambda row: (row['name'], row['code'] or ''))
                 rows.sort(key=lambda row: row['amount'], reverse=sort == 'amount_desc')
-            context['balance_page'] = Paginator(rows, 30).get_page(request.GET.get('page'))
+            context['balance_rows'] = rows
         return render(request, self.template_name, context)
+
+
+class InventoryReservedView(InventoryAccessMixin, View):
+    def get(self, request):
+        from .inventory import valid_guid
+        from .inventory_balances import reserved_balances
+        inventories = list(Tblinv.objects.using('plus').all().order_by('invname'))
+        for inventory in inventories:
+            inventory.option_id = guid(inventory.ginvid)
+        raw = request.GET.get('inventory', '').strip()
+        selected = valid_guid(raw)
+        inventory = next((inv for inv in inventories if guid(inv.ginvid) == selected), None)
+        context = dict(inventories=inventories, selected_inventory=selected, inventory=inventory)
+        if raw and inventory is None:
+            context['error'] = 'انبار انتخاب‌شده معتبر نیست.'
+            return render(request, 'core/inventory_reserved.html', context, status=400)
+        if inventory:
+            context['reserved_rows'] = reserved_balances(inventory)
+        return render(request, 'core/inventory_reserved.html', context)
 
 
 # CRM: reuse existing customer validation, geographic pickers and accounting helpers.
