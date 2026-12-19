@@ -34,25 +34,18 @@ def warehouse_balances(inventory):
 
 @financial_precision
 def reserved_balances(inventory):
-    """Requested quantities only; no stock, prices or converted requests."""
-    from django.db.models import Exists, OuterRef, Q
-    from .models import Salerequestmaster, Salerequestdetail, Salerequeststatus
-    from .transaction_styling import normalized_text
+    """Sum request quantities for the selected warehouse and exact status codes 1/2."""
+    from django.db.models.functions import Lower
+    from .models import Salerequestmaster, Salerequestdetail
 
-    def status_key(text):
-        return normalized_text(str(text or '')).replace('ي', 'ی').replace('ئ', 'ی').replace('أ', 'ا').replace('إ', 'ا')
-
-    allowed = {status_key(value) for value in ('ثبت شده', 'تائید شده', 'تایید شده', 'تأیید شده', 'تایید', 'تأیید')}
-    codes = [s.salerequeststatuscode for s in Salerequeststatus.objects.using('plus').all()
-             if status_key(s.salerequeststatusname) in allowed]
     masters = Salerequestmaster.objects.using('plus').filter(
-        ginvid__iexact=inventory.ginvid, salerequeststatuscode__in=codes
-    ).filter(Q(canceldate__isnull=True) | Q(canceldate=''))
-    # GUID is authoritative; integer fallback supports older detail rows without GUIDs.
+        ginvid__iexact=str(inventory.ginvid), salerequeststatuscode__in=(1, 2)
+    ).order_by().annotate(master_guid=Lower('gsalerequestmasterid')).values('master_guid')
+    # Use the GUID relationship exactly, with one subquery rather than a large
+    # application-side IN list. Normalize case for case-sensitive databases too.
     details = Salerequestdetail.objects.using('plus').annotate(
-        guid_match=Exists(masters.filter(gsalerequestmasterid__iexact=OuterRef('gsalerequestmasterid'))),
-        int_match=Exists(masters.filter(salerequestmasterid=OuterRef('salerequestmasterid')))
-    ).filter(Q(guid_match=True) | (Q(int_match=True) & (Q(gsalerequestmasterid__isnull=True) | Q(gsalerequestmasterid=''))))
+        master_guid=Lower('gsalerequestmasterid')
+    ).filter(master_guid__in=masters)
     totals = {}
     for row in details.order_by().values('gkalaid').annotate(amount=Sum('quantity')):
         key = guid(row['gkalaid'])
