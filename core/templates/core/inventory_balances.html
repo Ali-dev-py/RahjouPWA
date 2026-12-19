@@ -16,13 +16,12 @@
 <button class="btn btn-primary" type="submit">نمایش موجودی</button>
 </form>
 {% if error %}<p class="alert alert-danger small" role="alert">{{ error }}</p>{% elif inventory %}
-<div class="d-flex flex-wrap justify-content-between gap-2 small text-secondary mb-3"><span>{{ inventory.invname }} · سال مالی {{ financial_year|persian_digits }}</span><span>{{ balance_page.paginator.count|persian_digits }} کالا</span></div>
+<div class="d-flex flex-wrap justify-content-between gap-2 small text-secondary mb-3"><span>{{ inventory.invname }} · سال مالی {{ financial_year|persian_digits }}</span><span>{{ balance_rows|length|persian_digits }} کالا</span></div>
 <div class="d-grid gap-2">
-{% for row in balance_page %}<article class="card inventory-document border-0 p-3">
+{% for row in balance_rows %}<article class="card inventory-document border-0 p-3">
 <div class="d-flex justify-content-between align-items-center gap-3"><div class="min-width-0"><strong class="small text-break">{{ row.name }}</strong><small class="d-block text-secondary mt-1">کد: {{ row.code|default:'—'|persian_digits }}</small></div><div class="text-end flex-shrink-0"><strong class="{% if row.amount < 0 %}text-danger{% elif row.amount > 0 %}text-success{% else %}text-secondary{% endif %}" dir="ltr">{{ row.amount|floatformat:'-8'|persian_digits }}</strong><small class="d-block text-secondary">{{ row.unit|default:'موجودی' }}</small></div></div>
 </article>{% empty %}<p class="card border-0 p-3 small text-secondary">کالایی با این مشخصات در گردش انبار سال ۱۴۰۵ یافت نشد.</p>{% endfor %}
 </div>
-{% if balance_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center gap-2 mt-3" aria-label="صفحه‌بندی موجودی">{% if balance_page.has_previous %}<a class="btn btn-light" href="?inventory={{ selected_inventory }}&amp;q={{ query|urlencode }}&amp;sort={{ sort }}&amp;page={{ balance_page.previous_page_number }}">قبلی</a>{% endif %}<span class="small">{{ balance_page.number|persian_digits }} از {{ balance_page.paginator.num_pages|persian_digits }}</span>{% if balance_page.has_next %}<a class="btn btn-light" href="?inventory={{ selected_inventory }}&amp;q={{ query|urlencode }}&amp;sort={{ sort }}&amp;page={{ balance_page.next_page_number }}">بعدی</a>{% endif %}</nav>{% endif %}
 {% else %}<p class="card border-0 p-3 small text-secondary">برای مشاهده موجودی، انبار را انتخاب کنید.</p>{% endif %}
 </div></main>{% include "partials/_bottom_nav.html" %}
 {% endblock %}

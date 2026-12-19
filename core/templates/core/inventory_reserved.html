@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load i18n_extras %}
+{% block title %}موجودی رزرو شده | رهجو{% endblock %}
+{% block body_class %}app-body page-inventory has-bottom-nav{% endblock %}
+{% block content %}
+{% include "partials/_app_header.html" with heading="موجودی رزرو شده" back_url_name="core:inventory_home" %}
+<main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
+<div class="inventory-heading mb-3"><span class="material-symbols-outlined inventory-heading__icon" aria-hidden="true">inventory</span><h1 class="h4 fw-bold mb-0">موجودی رزرو شده</h1></div>
+<form method="get" class="card inventory-form-section border-0 p-3 mb-3"><label class="form-label small" for="reserved-inventory">انبار</label><select class="form-select mb-3" name="inventory" id="reserved-inventory" required><option value="">انتخاب انبار...</option>{% for inv in inventories %}<option value="{{ inv.option_id }}" {% if selected_inventory == inv.option_id %}selected{% endif %}>{{ inv.invname }}</option>{% endfor %}</select><button class="btn btn-primary" type="submit">نمایش موجودی رزرو شده</button></form>
+{% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% elif inventory %}<div class="d-grid gap-2">{% for row in reserved_rows %}<article class="card inventory-document border-0 p-3"><div class="d-flex justify-content-between align-items-center gap-3"><strong class="small text-break">{{ row.name }}</strong><strong class="text-end flex-shrink-0" dir="ltr">{{ row.amount|floatformat:'-8'|persian_digits }}</strong></div></article>{% empty %}<p class="card border-0 p-3 small text-secondary">موجودی رزرو شده‌ای وجود ندارد.</p>{% endfor %}</div>{% endif %}
+</div></main>{% include "partials/_bottom_nav.html" %}
+{% endblock %}
