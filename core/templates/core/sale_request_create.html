@@ -124,10 +124,10 @@
                     {% else %}
                     <div class="col-12 col-md-4">
                         <label for="visitorSelect" class="form-label small text-secondary fw-semibold">
-                            بازاریاب <span class="text-danger">*</span>
+                            بازاریاب
                         </label>
-                        <select name="visitor_id" id="visitorSelect" class="form-select" required>
-                            <option value="">-- بازاریاب --</option>
+                        <select name="visitor_id" id="visitorSelect" class="form-select">
+                            <option value="">بدون بازاریاب</option>
                             {% for v in visitors %}
                                 <option value="{{ v.id }}" {% if selected_visitor_id == v.id %}selected{% endif %}>
                                     {{ v.name }}
@@ -667,7 +667,7 @@
                 return;
             }
 
-            if (!visitorSelect.value) {
+            if ({{ is_visitor_user|yesno:"true,false" }} && !visitorSelect.value) {
                 e.preventDefault();
                 alert('لطفاً ویزیتور / بازاریاب را انتخاب کنید.');
                 visitorSelect.focus();

@@ -3222,7 +3222,7 @@ class SaleRequestCreateView(PlusLoginRequiredMixin, TemplateView):
             messages.error(request, "لطفاً انبار را انتخاب کنید.")
             return self.get(request, *args, **kwargs)
 
-        if not visitor_id:
+        if not visitor_id and is_visitor(request.plus_user):
             messages.error(request, "لطفاً ویزیتور را انتخاب کنید.")
             return self.get(request, *args, **kwargs)
 
@@ -3264,10 +3264,10 @@ class SaleRequestCreateView(PlusLoginRequiredMixin, TemplateView):
                 # Fetch visitor details safely using .values()
                 visitor_data = (
                     ViewAllvisitors.objects.using("plus")
-                    .filter(gvisitorid=visitor_id)
+                    .filter(gvisitorid__iexact=visitor_id)
                     .values("visitorid", "poorsant")
                     .first()
-                )
+                ) if visitor_id else None
 
                 visitor_int_id = (
                     visitor_data.get("visitorid") if visitor_data else None
@@ -3330,38 +3330,39 @@ class SaleRequestCreateView(PlusLoginRequiredMixin, TemplateView):
 
                 generated_master_id = master.salerequestmasterid
 
-                # B. Create SaleRequestToVisitor Record
-                max_visitor_rel_id = (
-                    Salerequesttovisitor.objects.using("plus").aggregate(
-                        max_id=Max("salerequesttovisitorid")
-                    )["max_id"]
-                    or 0
-                )
-                next_visitor_rel_id = max_visitor_rel_id + 1
-                srv_guid = str(uuid.uuid4()).upper()
+                if visitor_id:
+                    # B. Create SaleRequestToVisitor Record
+                    max_visitor_rel_id = (
+                        Salerequesttovisitor.objects.using("plus").aggregate(
+                            max_id=Max("salerequesttovisitorid")
+                        )["max_id"]
+                        or 0
+                    )
+                    next_visitor_rel_id = max_visitor_rel_id + 1
+                    srv_guid = str(uuid.uuid4()).upper()
 
-                srv_fields = {f.name for f in Salerequesttovisitor._meta.get_fields()}
-                srv_kwargs = {
-                    "salerequesttovisitorid": next_visitor_rel_id,
-                    "gsalerequesttovisitorid": srv_guid,
-                    "gvisitorid": visitor_id,
-                    "porsant": visitor_poorsant,
-                }
+                    srv_fields = {f.name for f in Salerequesttovisitor._meta.get_fields()}
+                    srv_kwargs = {
+                        "salerequesttovisitorid": next_visitor_rel_id,
+                        "gsalerequesttovisitorid": srv_guid,
+                        "gvisitorid": visitor_id,
+                        "porsant": visitor_poorsant,
+                    }
 
-                if "gsalerequestmasterid" in srv_fields:
-                    srv_kwargs["gsalerequestmasterid"] = master_guid
-                if "gsalerequestid" in srv_fields:
-                    srv_kwargs["gsalerequestid"] = master_guid
+                    if "gsalerequestmasterid" in srv_fields:
+                        srv_kwargs["gsalerequestmasterid"] = master_guid
+                    if "gsalerequestid" in srv_fields:
+                        srv_kwargs["gsalerequestid"] = master_guid
 
-                if "salerequestmasterid" in srv_fields:
-                    srv_kwargs["salerequestmasterid"] = generated_master_id
-                if "salerequestid" in srv_fields:
-                    srv_kwargs["salerequestid"] = generated_master_id
+                    if "salerequestmasterid" in srv_fields:
+                        srv_kwargs["salerequestmasterid"] = generated_master_id
+                    if "salerequestid" in srv_fields:
+                        srv_kwargs["salerequestid"] = generated_master_id
 
-                if "visitorid" in srv_fields and visitor_int_id:
-                    srv_kwargs["visitorid"] = visitor_int_id
+                    if "visitorid" in srv_fields and visitor_int_id:
+                        srv_kwargs["visitorid"] = visitor_int_id
 
-                Salerequesttovisitor.objects.using("plus").create(**srv_kwargs)
+                    Salerequesttovisitor.objects.using("plus").create(**srv_kwargs)
 
                 # C. Create Detail Line Items
                 detail_instances = []
@@ -3747,7 +3748,7 @@ class SaleRequestEditView(SaleRequestCreateView):
             validation_error = "لطفاً شعبه را انتخاب کنید."
         elif not inv_id:
             validation_error = "لطفاً انبار را انتخاب کنید."
-        elif not visitor_id:
+        elif not visitor_id and is_visitor(request.plus_user):
             validation_error = "لطفاً ویزیتور را انتخاب کنید."
         elif not valid_items:
             validation_error = "حداقل باید یک کالا با تعداد معتبر انتخاب شود."
@@ -3775,7 +3776,7 @@ class SaleRequestEditView(SaleRequestCreateView):
                     .filter(gvisitorid__iexact=visitor_id)
                     .values("visitorid", "poorsant")
                     .first()
-                )
+                ) if visitor_id else None
                 visitor_int_id = (
                     visitor_data.get("visitorid") if visitor_data else None
                 )
@@ -3817,24 +3818,27 @@ class SaleRequestEditView(SaleRequestCreateView):
                 if master_int_id is not None:
                     srv_q |= Q(salerequestid=master_int_id)
 
-                updated_srv_count = (
-                    Salerequesttovisitor.objects.using("plus")
-                    .filter(srv_q)
-                    .update(
-                        gvisitorid=visitor_id,
-                        visitorid=visitor_int_id,
-                        porsant=visitor_poorsant,
+                if not visitor_id:
+                    Salerequesttovisitor.objects.using("plus").filter(srv_q).delete()
+                else:
+                    updated_srv_count = (
+                        Salerequesttovisitor.objects.using("plus")
+                        .filter(srv_q)
+                        .update(
+                            gvisitorid=visitor_id,
+                            visitorid=visitor_int_id,
+                            porsant=visitor_poorsant,
+                        )
                     )
-                )
-                if not updated_srv_count:
-                    Salerequesttovisitor.objects.using("plus").create(
-                        gsalerequesttovisitorid=str(uuid.uuid4()).upper(),
-                        gsalerequestid=master_guid,
-                        salerequestid=master_int_id,
-                        gvisitorid=visitor_id,
-                        visitorid=visitor_int_id,
-                        porsant=visitor_poorsant,
-                    )
+                    if not updated_srv_count:
+                        Salerequesttovisitor.objects.using("plus").create(
+                            gsalerequesttovisitorid=str(uuid.uuid4()).upper(),
+                            gsalerequestid=master_guid,
+                            salerequestid=master_int_id,
+                            gvisitorid=visitor_id,
+                            visitorid=visitor_int_id,
+                            porsant=visitor_poorsant,
+                        )
 
                 # C. Replace SaleRequestDetail Line Items
                 detail_q = Q(gsalerequestmasterid__iexact=master_guid)
@@ -5276,7 +5280,10 @@ class InventoryBalancesView(InventoryAccessMixin, View):
         selected = valid_guid(raw)
         inventory = next((inv for inv in inventories if guid(inv.ginvid) == selected), None)
         query = request.GET.get('q', '').strip()
-        context = dict(inventories=inventories, selected_inventory=selected, query=query,
+        sort = request.GET.get('sort', 'name')
+        if sort not in ('name', 'amount_desc', 'amount_asc'):
+            sort = 'name'
+        context = dict(sort=sort, inventories=inventories, selected_inventory=selected, query=query,
                        financial_year=FINANCIAL_YEAR, inventory=inventory)
         if raw and not inventory:
             context['error'] = 'انبار انتخاب‌شده معتبر نیست.'
@@ -5288,6 +5295,9 @@ class InventoryBalancesView(InventoryAccessMixin, View):
                 needle = name_key(query.translate(DIGITS)).lower()
                 rows = [row for row in rows if needle in name_key(
                     f"{row['name']} {row['code']}".translate(DIGITS)).lower()]
+            if sort != 'name':
+                rows = sorted(rows, key=lambda row: (row['name'], row['code'] or ''))
+                rows.sort(key=lambda row: row['amount'], reverse=sort == 'amount_desc')
             context['balance_page'] = Paginator(rows, 30).get_page(request.GET.get('page'))
         return render(request, self.template_name, context)
 
