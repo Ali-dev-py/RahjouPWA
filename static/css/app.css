@@ -1616,3 +1616,12 @@ textarea {
 .plan-context-badge--visitor > .material-symbols-outlined { background:#edf2fb; color:#567299; }
 .crm-customer-row:focus-visible,.crm-plan-customer-link:focus-visible { outline:3px solid #6d9e87; outline-offset:3px; }
 @media(max-width:420px) { .page-planning .plan-customer-main { flex-wrap:wrap; } .crm-plan-customer-link { flex-basis:100%; } .plan-context-badge { padding:.5rem .6rem; } .plan-unplanned-section { padding:.75rem; } }
+
+.crm-customer-name { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; }
+.crm-prospect-badge { display:inline-flex; align-items:center; padding:.15rem .45rem; border-radius:.45rem; background:#fff0cd; color:#795711; font-size:.65rem; font-weight:600; vertical-align:middle; white-space:nowrap; }
+.crm-customer-card { display:flex; align-items:center; gap:.3rem; background:#fff; border:1px solid #e0e8e3; border-radius:1rem; }
+.crm-customer-card > .crm-customer-row { flex:1; min-width:0; border:0; box-shadow:none; background:transparent; }
+.crm-prospect-edit { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:2.75rem; height:2.75rem; margin-inline-end:.4rem; color:#396c54; border-radius:.7rem; background:#edf5f0; text-decoration:none; }
+.crm-prospect-edit:hover { background:#dceee2; color:#24583b; }
+.crm-prospect-edit:focus-visible { outline:3px solid #6d9e87; outline-offset:2px; }
+.plan-unplanned-section .crm-customer-card { background:#f8fbff; border-color:#d5e3f3; }

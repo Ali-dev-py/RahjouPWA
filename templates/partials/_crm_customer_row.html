@@ -1,4 +1,10 @@
+{% load crm_tags %}
+{% crm_can_edit_prospect customer as can_edit_prospect %}
+<div class="crm-customer-card">
 <a class="crm-customer-row" href="{{ customer_url }}">
     {% include "partials/_crm_customer_identity.html" with customer=customer plan=plan only %}
     <span class="material-symbols-outlined crm-row-chevron" aria-hidden="true">chevron_left</span>
 </a>
+
+{% if can_edit_prospect %}{% include "partials/_crm_prospect_edit_button.html" with customer=customer only %}{% endif %}
+</div>

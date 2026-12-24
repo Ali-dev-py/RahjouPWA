@@ -116,3 +116,9 @@ CRM report lists, planned visits (visitor and planner), out-of-plan visits, and 
 Plan status uses icon-and-text chips for pending/complete/missed, distinct from last-visit metadata. Planned customer links continue to open history and leave remove/replan controls independent. Out-of-plan cards use a blue-tinted section and surfaces. Day context uses compact visitor/date identity tiles with small labels, and the layout wraps on small screens. Plan permissions, state transitions, edit/save workflow, and database writes are unchanged.
 
 Django system/all-template checks and temporary SQLite metadata checks passed for batched query counts, area GUID resolution, latest visit aggregation, missing data, escaped area names, Persian date badges and all status chips. JavaScript syntax and diff checks passed. Live browser/touch layout and production SQL Server checks remain pending.
+
+### Prospect identification and editing
+
+Potential customers (`custtypecode=1`) now show a **بالقوه** badge alongside their names in shared CRM cards, customer headers and dynamic planning drafts. Separate edit links are available to authenticated non-visitors on CRM cards and prospect profiles. `/crm/prospects/<GUID>/edit/` enforces non-visitor access for both GET and POST, accepts only active/non-deleted type-1 customers, validates names/field lengths/area IDs, and saves name, mobile, phone, address and geographic area plus update audit fields. The GUID, customer code/type, sales status, accounting identifiers and report history are unchanged. It is not a conversion workflow. Non-visitor report-history recording controls remain disabled.
+
+Django/system/template checks, role-based badge/link tests, visitor endpoint denial, and a temporary SQLite edit round-trip preserving prospect/GUID/code/sales-status invariants passed. JavaScript syntax and diff checks passed; live SQL Server and browser visual verification remain pending.

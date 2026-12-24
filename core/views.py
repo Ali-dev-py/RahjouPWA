@@ -5767,4 +5767,52 @@ class CRMPlanningAreaView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View)
             return JsonResponse({'error': 'این منطقه بیش از ۵۰۰۰ مشتری دارد؛ منطقه کوچک‌تری انتخاب کنید.'}, status=400)
         decorate_customers(rows)
         return JsonResponse({'customers': [dict(gcustomerid=c.gcustomerid, custname=c.custname,
-            mobile=c.mobile or '', area=c.crm_area, last_visit=c.crm_last_visit) for c in rows]})
+            mobile=c.mobile or '', area=c.crm_area, last_visit=c.crm_last_visit, potential=c.custtypecode == 1) for c in rows]})
+
+
+class CRMProspectEditView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
+    def prospect(self, request, pk):
+        if is_visitor(request.plus_user):
+            raise PermissionDenied('ویرایش مشتری بالقوه برای ویزیتور مجاز نیست.')
+        return get_object_or_404(Tblcustomer.objects.using('plus').filter(
+            Q(deleteddate__isnull=True) | Q(deleteddate='')),
+            gcustomerid__iexact=str(pk), custtypecode=1)
+
+    def display(self, request, customer, values=None, errors=None):
+        if values is None:
+            values = {field: getattr(customer, field, '') or '' for field in ('custname', 'mobile', 'phone', 'address')}
+            values['area'] = guid(customer.gareageoghrafiid)
+        return render(request, 'core/crm_prospect_edit.html', dict(customer=customer, values=values,
+            errors=errors or [], areas=Areageography.objects.using('plus').order_by('name')))
+
+    def get(self, request, pk):
+        return self.display(request, self.prospect(request, pk))
+
+    def post(self, request, pk):
+        customer = self.prospect(request, pk)
+        values = {field: request.POST.get(field, '').strip() for field in ('custname', 'mobile', 'phone', 'address', 'area')}
+        errors = []
+        for field in ('custname', 'mobile', 'phone', 'address'):
+            maximum = Tblcustomer._meta.get_field(field).max_length
+            if maximum and len(values[field]) > maximum:
+                errors.append('طول اطلاعات واردشده بیش از حد مجاز است.')
+        if not values['custname']:
+            errors.append('نام مشتری الزامی است.')
+        area = None
+        if values['area']:
+            area = Areageography.objects.using('plus').filter(gareageographyid__iexact=values['area']).first()
+            if area is None:
+                errors.append('منطقه انتخاب‌شده معتبر نیست.')
+        if errors:
+            return self.display(request, customer, values, errors)
+        with transaction.atomic(using='plus'):
+            customer = get_object_or_404(Tblcustomer.objects.using('plus').select_for_update().filter(
+                Q(deleteddate__isnull=True) | Q(deleteddate='')), gcustomerid__iexact=str(pk), custtypecode=1)
+            for field in ('custname', 'mobile', 'phone', 'address'):
+                setattr(customer, field, values[field])
+            customer.gareageoghrafiid = area.gareageographyid if area else None
+            customer.lastupdatedby = str(request.plus_user.uname or '')[:100]
+            customer.lastupdateddate = jdatetime.date.fromgregorian(date=timezone.localdate()).strftime('%Y/%m/%d')
+            customer.save(using='plus', update_fields=['custname', 'mobile', 'phone', 'address',
+                'gareageoghrafiid', 'lastupdatedby', 'lastupdateddate'])
+        return redirect('core:crm_customer', pk=customer.gcustomerid)

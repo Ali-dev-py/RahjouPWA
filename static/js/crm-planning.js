@@ -9,17 +9,18 @@
         set: value => {try {sessionStorage.setItem(key, JSON.stringify(value));} catch {}},
         clear: () => {try {sessionStorage.removeItem(key);} catch {}}};
     const rows = () => Array.from(list?.querySelectorAll('.plan-customer') || []);
-    const persist = () => storage.set({rows: rows().map(row => ({id:row.dataset.id, name:row.dataset.name, mobile:row.dataset.mobile, area:row.dataset.area, last_visit:row.dataset.lastVisit})), time:Date.now()});
+    const persist = () => storage.set({rows: rows().map(row => ({id:row.dataset.id, name:row.dataset.name, mobile:row.dataset.mobile, area:row.dataset.area, last_visit:row.dataset.lastVisit, potential:row.dataset.potential === '1'})), time:Date.now()});
     const canonical = id => id.toLowerCase().replace(/[{}]/g, '');
     const add = (id, name, metadata = {}) => {
         if (rows().some(row => canonical(row.dataset.id) === canonical(id))) return;
         document.getElementById('plan-empty')?.remove();
-        const row = document.createElement('article'); row.className = 'plan-customer card crm-plan-customer'; row.dataset.id = id; row.dataset.name = name; row.dataset.mobile = metadata.mobile || ''; row.dataset.area = metadata.area || ''; row.dataset.lastVisit = metadata.last_visit || '';
+        const row = document.createElement('article'); row.className = 'plan-customer card crm-plan-customer'; row.dataset.id = id; row.dataset.name = name; row.dataset.mobile = metadata.mobile || ''; row.dataset.area = metadata.area || ''; row.dataset.lastVisit = metadata.last_visit || ''; row.dataset.potential = metadata.potential ? '1' : '0';
         const input = document.createElement('input'); input.type = 'hidden'; input.name = 'customers'; input.value = id;
         const line = document.createElement('div'); line.className = 'plan-customer-main crm-customer-row';
         const avatar = document.createElement('span'); avatar.className = 'crm-avatar material-symbols-outlined'; avatar.textContent = 'person'; avatar.setAttribute('aria-hidden', 'true');
         const label = document.createElement('strong'); label.textContent = name; label.className = 'd-block';
         const identity = document.createElement('span'); identity.className = 'crm-customer-identity flex-grow-1 min-width-0'; identity.append(label);
+        if (metadata.potential) {const badge = document.createElement('span'); badge.className = 'crm-prospect-badge'; badge.textContent = 'بالقوه'; label.append(' ', badge);}
         const fa = value => String(value).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
         if (metadata.mobile) {const phone = document.createElement('span'); phone.className = 'crm-customer-phone'; phone.textContent = fa(metadata.mobile); identity.append(phone);}
         const tags = document.createElement('span'); tags.className = 'crm-customer-tags';
@@ -38,7 +39,7 @@
             rows().forEach(row => {if (!selected.has(canonical(row.dataset.id)) && row.dataset.completed !== '1') row.remove();});
             draft.rows.forEach(row => add(row.id, row.name, row));
         }
-        document.querySelectorAll('.plan-add').forEach(button => button.addEventListener('click', () => {add(button.dataset.id, button.dataset.name, {mobile:button.dataset.mobile, area:button.dataset.area, last_visit:button.dataset.lastVisit}); persist();}));
+        document.querySelectorAll('.plan-add').forEach(button => button.addEventListener('click', () => {add(button.dataset.id, button.dataset.name, {mobile:button.dataset.mobile, area:button.dataset.area, last_visit:button.dataset.lastVisit, potential:button.dataset.potential === '1'}); persist();}));
         list.addEventListener('click', event => {const button = event.target.closest('.plan-remove'); if (button) {button.closest('.plan-customer').remove(); persist();}});
         // Clear only when the server confirms success through its redirect URL marker.
         if (new URLSearchParams(location.search).has('saved')) storage.clear();

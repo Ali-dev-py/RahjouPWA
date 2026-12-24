@@ -12,6 +12,7 @@ urlpatterns = [
     path("crm/planning/day/", CRMPlanningDayView.as_view(), name="crm_planning_day"),
     path("crm/planning/area/", CRMPlanningAreaView.as_view(), name="crm_planning_area"),
     path("crm/", CRMHomeView.as_view(), name="crm_home"),
+    path("crm/prospects/<inventory_uuid:pk>/edit/", CRMProspectEditView.as_view(), name="crm_prospect_edit"),
     path("crm/prospects/new/", CRMProspectCreateView.as_view(), name="crm_prospect_create"),
     path("crm/customers/<inventory_uuid:pk>/", CRMCustomerView.as_view(), name="crm_customer"),
     path("crm/customers/<inventory_uuid:pk>/promote/", CRMCustomerPromoteView.as_view(), name="crm_promote"),
