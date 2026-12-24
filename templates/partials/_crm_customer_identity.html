@@ -1,7 +1,7 @@
 {% load i18n_extras %}
 <span class="crm-avatar material-symbols-outlined" aria-hidden="true">person</span>
 <span class="crm-customer-identity flex-grow-1 min-width-0">
-    <strong class="d-block">{{ customer.custname }}</strong>
+    <span class="crm-customer-name"><strong>{{ customer.custname }}</strong>{% if customer.custtypecode == 1 %}<span class="crm-prospect-badge">بالقوه</span>{% endif %}</span>
     {% if customer.mobile %}<span class="crm-customer-phone">{{ customer.mobile|persian_digits }}</span>{% endif %}
     <span class="crm-customer-tags">
         {% if customer.crm_area %}<span class="crm-area-tag"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ customer.crm_area }}</span>{% endif %}

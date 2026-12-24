@@ -15,7 +15,7 @@
     <div class="d-grid gap-2">
     {% for customer in customer_page %}
         {% url 'core:crm_customer' pk=customer.gcustomerid as customer_url %}
-        {% include "partials/_crm_customer_row.html" with customer=customer customer_url=customer_url only %}
+        {% include "partials/_crm_customer_row.html" with customer=customer customer_url=customer_url request=request only %}
     {% empty %}<div class="crm-empty"><p class="mb-0">مشتری با این نام یافت نشد.</p></div>{% endfor %}
     </div>
     {% if customer_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="صفحه‌بندی مشتریان">{% if customer_page.has_previous %}<a class="btn btn-light" href="?q={{ query|urlencode }}&amp;page={{ customer_page.previous_page_number }}">قبلی</a>{% endif %}<span class="small">{{ customer_page.number|persian_digits }} از {{ customer_page.paginator.num_pages|persian_digits }}</span>{% if customer_page.has_next %}<a class="btn btn-primary" href="?q={{ query|urlencode }}&amp;page={{ customer_page.next_page_number }}">بعدی</a>{% endif %}</nav>{% endif %}
