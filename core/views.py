@@ -3194,6 +3194,7 @@ class SaleRequestCreateView(PlusLoginRequiredMixin, TemplateView):
         context["branches"] = branches
         context["inventories"] = inventories
         context["visitors"] = visitors_list
+        context['descriptions'] = self.request.POST.get('descriptions', '') if self.request.method == 'POST' else ''
         return context
 
     def post(self, request, *args, **kwargs):
@@ -3208,6 +3209,11 @@ class SaleRequestCreateView(PlusLoginRequiredMixin, TemplateView):
         product_ids = request.POST.getlist("product_id[]")
         quantities = request.POST.getlist("quantity[]")
         prices = request.POST.getlist("price[]")
+
+        descriptions = request.POST.get('descriptions', '').strip()
+        if len(descriptions) > 200:
+            messages.error(request, 'توضیحات نمی‌تواند بیشتر از ۲۰۰ نویسه باشد.')
+            return self.get(request, *args, **kwargs)
 
         # 1. Validation
         if not customer_id:
@@ -3318,6 +3324,7 @@ class SaleRequestCreateView(PlusLoginRequiredMixin, TemplateView):
                     accyear=acc_year,
                     gsalerequestmasterid=master_guid,
                     gcustomerid=customer_id,
+                    descriptions=descriptions,
                     gbranchid=branch_id,
                     ginvid=inv_id,
                     visitorid=visitor_int_id,
@@ -3649,6 +3656,7 @@ class SaleRequestEditView(SaleRequestCreateView):
 
         context.update(
             {
+                "descriptions": submitted_data.get("descriptions", "") if submitted_data is not None else (master.descriptions or ""),
                 "is_edit": True,
                 "master": master,
                 "branches": branches_list,
@@ -3733,7 +3741,9 @@ class SaleRequestEditView(SaleRequestCreateView):
             except (InvalidOperation, ValueError):
                 continue
 
+        descriptions = request.POST.get("descriptions", master.descriptions or "").strip()
         submitted_snapshot = {
+            "descriptions": descriptions,
             "customer_id": customer_id,
             "branch_id": branch_id,
             "inv_id": inv_id,
@@ -3742,7 +3752,9 @@ class SaleRequestEditView(SaleRequestCreateView):
         }
 
         validation_error = None
-        if not customer_id:
+        if len(descriptions) > 200:
+            validation_error = "توضیحات نمی‌تواند بیشتر از ۲۰۰ نویسه باشد."
+        elif not customer_id:
             validation_error = "لطفاً مشتری را انتخاب کنید."
         elif not branch_id:
             validation_error = "لطفاً شعبه را انتخاب کنید."
@@ -3793,6 +3805,7 @@ class SaleRequestEditView(SaleRequestCreateView):
                 master_int_id = getattr(master, "salerequestmasterid", None)
 
                 # A. Update Master Record
+                master.descriptions = descriptions
                 master.gcustomerid = customer_id
                 master.gbranchid = branch_id
                 master.ginvid = inv_id
@@ -3803,6 +3816,7 @@ class SaleRequestEditView(SaleRequestCreateView):
                 master.save(
                     using="plus",
                     update_fields=[
+                        "descriptions",
                         "gcustomerid",
                         "gbranchid",
                         "ginvid",

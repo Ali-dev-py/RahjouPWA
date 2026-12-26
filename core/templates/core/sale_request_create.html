@@ -190,6 +190,8 @@
                     </div>
                     <input type="hidden" name="customer_id" id="selectedCustomerId" value="{% if initial_customer %}{{ initial_customer.id }}{% endif %}">
                 </div>
+                <label for="request-descriptions" class="visually-hidden">توضیحات</label>
+                <textarea id="request-descriptions" name="descriptions" class="form-control mt-3" rows="1" maxlength="200" placeholder="توضیحات" style="resize:none; overflow:hidden; min-height:2.75rem">{{ descriptions }}</textarea>
             </div>
         </section>
 
@@ -326,6 +328,15 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         // 1. Data Parsing
+        const descriptions = document.getElementById('request-descriptions');
+        const resizeDescriptions = () => {
+            descriptions.style.height = 'auto';
+            descriptions.style.height = Math.max(44, descriptions.scrollHeight + 2) + 'px';
+        };
+        descriptions.addEventListener('input', resizeDescriptions);
+        window.addEventListener('resize', resizeDescriptions);
+        resizeDescriptions();
+
         const customersDataEl = document.getElementById('customers-data');
         const productsDataEl = document.getElementById('products-data');
         const initialCustomerDataEl = document.getElementById('initial-customer-data');
