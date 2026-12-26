@@ -1625,3 +1625,22 @@ textarea {
 .crm-prospect-edit:hover { background:#dceee2; color:#24583b; }
 .crm-prospect-edit:focus-visible { outline:3px solid #6d9e87; outline-offset:2px; }
 .plan-unplanned-section .crm-customer-card { background:#f8fbff; border-color:#d5e3f3; }
+
+/* Subtle notes field in the sale-request editor. */
+#request-descriptions {
+    background-color:#f5f8fc;
+    border:1px solid #ccd8e6;
+    border-radius:.75rem;
+    padding:.65rem .85rem;
+}
+#request-descriptions::placeholder {
+    color:#8995a5;
+    font-size:.78rem;
+    font-weight:400;
+    opacity:1;
+}
+#request-descriptions:focus {
+    background-color:#f8faff;
+    border-color:#7b9ed4;
+    box-shadow:0 0 0 .2rem rgb(26 86 219 / 10%);
+}
