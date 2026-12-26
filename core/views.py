@@ -5410,7 +5410,8 @@ class CRMCustomerView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustom
         context = super().get_context_data(**kwargs)
         customer = self.crm_customer(self.kwargs['pk'])
         # History contains metadata and summaries only; audio is served on demand.
-        reports = Visitreports.objects.using('plus').filter(gcustomerid__in=variants([customer.gcustomerid])).order_by('-createdat', '-visitid', '-gvisitid')
+        from .crm_chat import timeline
+        chat_page = timeline(customer, self.request.GET.get('page'))
         visitor = resolve_visitor(self.request.plus_user)
         source = self.request.GET.get('from_plan', '')
         try:
@@ -5444,7 +5445,7 @@ class CRMCustomerView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustom
                     {'date': return_day, 'visitor': return_visitor, 'period': self.request.GET.get('period', 'week')})
             except (ValueError, ValidationError):
                 pass
-        context.update(customer=customer, report_page=Paginator(reports, 15).get_page(self.request.GET.get('page')),
+        context.update(customer=customer, report_page=chat_page,
                        can_record=is_visitor(self.request.plus_user) and visitor is not None, crm_visitor_id=str(visitor.gvisitorid) if visitor else None)
         return context
 
@@ -5492,7 +5493,8 @@ class CRMVoiceUploadView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCus
             data = validate_audio(request.FILES.get('audio'))
         except ValidationError as exc:
             return JsonResponse({'error': exc.messages[0]}, status=400)
-        date = jdatetime.date.fromgregorian(date=timezone.localdate()).strftime('%Y/%m/%d')
+        from .crm_chat import stamp
+        date, visit_time = stamp()
         stored_path = None
         try:
             gvisitid = str(uuid.uuid4()).upper()
@@ -5502,7 +5504,7 @@ class CRMVoiceUploadView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCus
             values = dict(gcustomerid=customer.gcustomerid, gvisitid=gvisitid,
                 gvisitorid=salesperson_id, visitdate=date, audiopath=stored_path,
                 audiocontenttype=content_type, transcript=None, summary=None,
-                processingstatus='pending', createdat=date)
+                processingstatus='pending', createdat=date, visittime=visit_time)
             connection = connections['plus']
             quote_name = connection.ops.quote_name
             columns = ', '.join(quote_name(Visitreports._meta.get_field(key).column) for key in values)
@@ -5521,7 +5523,7 @@ class CRMVoiceUploadView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCus
                 gcustomerid__in=variants([customer.gcustomerid]), plandate=date).update(status='complete')
         except DatabaseError:
             logger.warning('Plan completion deferred until planning page reconciliation')
-        response = JsonResponse({'visitid': str(gvisitid),
+        response = JsonResponse({'visitid': str(gvisitid), 'date':date, 'time':visit_time,
             'audio_url': reverse('core:crm_report_audio', kwargs={'pk':customer.gcustomerid, 'visitid':gvisitid}),
             'transcribe_url': reverse('core:crm_transcribe', kwargs={'pk':customer.gcustomerid, 'visitid':gvisitid})}, status=201)
         response['Cache-Control'] = 'private, no-store'
@@ -5691,6 +5693,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             next_date=date_key(next_month if period == 'month' else start+timedelta(days=7)),
             is_past=day < today(), is_friday=day.weekday() == 6,
             week=week, day_mode=day_mode, cards=cards, editable=editable,
+            day_notes=Visitnotes.objects.using('plus').filter(notedate=date_key(day)).order_by('notetime','noteid') if day_mode else [],
             unplanned_customers=unplanned_customers, has_plan=has_plan, can_edit=can_edit, view_url=view_url, edit_url=view_url+'&edit=1',
             min_replan_gregorian=max(today(), day+timedelta(days=1)).togregorian().isoformat(),
             prev_week=date_key(start-timedelta(days=7)), next_week=date_key(start+timedelta(days=7)),
@@ -5830,3 +5833,95 @@ class CRMProspectEditView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View)
             customer.save(using='plus', update_fields=['custname', 'mobile', 'phone', 'address',
                 'gareageoghrafiid', 'lastupdatedby', 'lastupdateddate'])
         return redirect('core:crm_customer', pk=customer.gcustomerid)
+
+
+class CRMDayNoteView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
+    def post(self, request):
+        from .crm_chat import manager_id, stamp, insert_counter
+        from .planning import parse_date, date_key
+        creator = manager_id(request)
+        try:
+            date = date_key(parse_date(request.POST.get('date')))
+        except ValidationError as exc:
+            return HttpResponse(exc.messages[0], status=400)
+        note = request.POST.get('note', '').strip()
+        if not note or len(note) > 500:
+            return HttpResponse('یادداشت باید بین ۱ تا ۵۰۰ نویسه باشد.', status=400)
+        insert_counter(Visitnotes, 'noteid', dict(gnoteid=str(uuid.uuid4()).upper(), gcreatorid=creator,
+            note=note, notedate=date, notetime=stamp()[1]))
+        from urllib.parse import urlencode
+        return redirect(reverse('core:crm_planning_day') + '?' + urlencode(dict(date=date,
+            visitor=request.POST.get('visitor',''), period=request.POST.get('period','week'))))
+
+
+class CRMSummaryEditView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
+    def post(self, request, pk, visitid):
+        from .crm_chat import manager_id
+        manager_id(request)
+        customer = self.crm_customer(pk)
+        summary = request.POST.get('summary','').strip()
+        if not summary or len(summary) > 1000:
+            return HttpResponse('خلاصه باید بین ۱ تا ۱۰۰۰ نویسه باشد.', status=400)
+        with transaction.atomic(using='plus'):
+            report = get_object_or_404(Visitreports.objects.using('plus').select_for_update(),
+                gvisitid__iexact=str(visitid), gcustomerid__in=variants([customer.gcustomerid]))
+            if report.processingstatus in ('transcribing','summarizing'):
+                return HttpResponse('پردازش گزارش هنوز در حال اجرا است.', status=409)
+            report.summary = summary
+            report.processingstatus = 'completed'
+            report.save(using='plus', update_fields=['summary','processingstatus'])
+        return redirect('core:crm_customer', pk=customer.gcustomerid)
+
+
+class CRMMessageCreateView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
+    def post(self, request, pk):
+        from .crm_chat import manager_id, stamp, insert_counter
+        from .crm import validate_audio, save_audio, remove_audio
+        sender = manager_id(request)
+        customer = self.crm_customer(pk)
+        try:
+            size = int(request.META.get('CONTENT_LENGTH') or 0)
+        except ValueError:
+            return JsonResponse({'error':'اندازه درخواست معتبر نیست.'}, status=400)
+        if size > settings.CRM_AUDIO_MAX_BYTES + 1024*1024:
+            return JsonResponse({'error':'حجم پیام بیش از حد مجاز است.'}, status=413)
+        text = request.POST.get('text','').strip()
+        audio = request.FILES.get('audio')
+        if bool(text) == bool(audio) or len(text) > 1000:
+            return JsonResponse({'error':'یک پیام متنی (حداکثر ۱۰۰۰ نویسه) یا صوتی ارسال کنید.'}, status=400)
+        key = str(uuid.uuid4()).upper()
+        date, time = stamp()
+        path, mime = None, None
+        try:
+            if audio:
+                path, mime = save_audio(validate_audio(audio), key)
+            insert_counter(Visitmessages, 'messageid', dict(gmessageid=key, gsenderid=sender,
+                gcustomerid=customer.gcustomerid, messagetype='AUDIO' if audio else 'TEXT',
+                messagetext=text or None, audiopath=path, audiocontenttype=mime, createdat=date, messagetime=time))
+        except ValidationError as exc:
+            return JsonResponse({'error':exc.messages[0]}, status=400)
+        except (OSError, DatabaseError):
+            if path:
+                remove_audio(path)
+            return JsonResponse({'error':'ذخیره پیام انجام نشد.'}, status=503)
+        return JsonResponse({'ok':True}, status=201)
+
+
+class CRMMessageAudioView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
+    def get(self, request, pk, messageid):
+        from .crm import open_audio, audio_format
+        customer = self.crm_customer(pk)
+        message = get_object_or_404(Visitmessages.objects.using('plus'), gmessageid__iexact=str(messageid),
+            gcustomerid__in=variants([customer.gcustomerid]), messagetype='AUDIO')
+        try:
+            audio = open_audio(message.audiopath)
+        except (OSError, ValidationError):
+            raise Http404()
+        try:
+            mime, extension = audio_format(audio.read(16)); audio.seek(0)
+        except ValidationError:
+            audio.close(); raise Http404()
+        response = FileResponse(audio, content_type=mime, filename='message.'+extension)
+        response['Cache-Control'] = 'private, no-store'
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response

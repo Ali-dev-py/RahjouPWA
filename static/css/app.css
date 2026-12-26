@@ -1644,3 +1644,13 @@ textarea {
     border-color:#7b9ed4;
     box-shadow:0 0 0 .2rem rgb(26 86 219 / 10%);
 }
+
+.crm-day-note { display:flex; gap:.65rem; padding:1rem; margin:0 0 .65rem; border-inline-start:3px solid #d0ab54; border-radius:.85rem; background:#fff8e6; color:#685524; }
+.crm-day-note p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.9; font-size:.85rem; }
+.crm-day-note footer { margin-top:.4rem; font-size:.65rem; opacity:.8; }
+.crm-chat-message--management { align-self:flex-end; background:#e8effc; border-radius:1rem 1rem .2rem 1rem; }
+.crm-chat-sender { display:block; font-size:.65rem; color:#496995; margin-bottom:.4rem; font-weight:600; }
+.crm-message-audio { display:block; width:100%; max-width:100%; min-width:0; height:2.8rem; }
+.crm-summary-editor { margin-top:.6rem; font-size:.75rem; color:#496995; }
+.crm-manager-composer textarea { resize:vertical; max-height:8rem; }
+.crm-chat-management .app-main { padding-bottom:21rem; }
