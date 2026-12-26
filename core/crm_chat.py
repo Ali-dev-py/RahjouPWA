@@ -6,8 +6,8 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import connections, transaction
 from django.db.models import F, Value, CharField
-from .models import Visitreports, Visitmessages
-from .income_report import variants
+from .models import Visitreports, Visitmessages, TuaUser
+from .income_report import variants, guid, guid_batches
 from .visitor_assignment import is_visitor
 
 
@@ -57,5 +57,10 @@ def timeline(customer, page_number):
     rows = list(page.object_list)
     report_map = {r.gvisitid.lower():r for r in reports.filter(gvisitid__in=[r['chat_id'] for r in rows if r['chat_kind']=='report'])}
     message_map = {m.gmessageid.lower():m for m in messages.filter(gmessageid__in=[r['chat_id'] for r in rows if r['chat_kind']=='message'])}
+    senders = {}
+    for batch in guid_batches({m.gsenderid for m in message_map.values()}):
+        senders.update({guid(u.gucode): u.uname for u in TuaUser.objects.using('plus').filter(gucode__in=batch).only('gucode', 'uname')})
+    for message in message_map.values():
+        message.sender_name = senders.get(guid(message.gsenderid)) or 'کاربر'
     page.object_list = [dict(kind=r['chat_kind'], item=(report_map if r['chat_kind']=='report' else message_map)[r['chat_id'].lower()]) for r in rows]
     return page
