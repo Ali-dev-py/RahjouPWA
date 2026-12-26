@@ -1428,3 +1428,41 @@ class Visitplans(models.Model):
     class Meta:
         managed = False
         db_table = 'VisitPlans'
+# This is an auto-generated Django model module.
+# You'll have to do the following manually to clean this up:
+#   * Rearrange models' order
+#   * Make sure each model has one field with primary_key=True
+#   * Make sure each ForeignKey and OneToOneField has `on_delete` set to the desired behavior
+#   * Remove `managed = False` lines if you wish to allow Django to create, modify, and delete the table
+# Feel free to rename the models, but don't rename db_table values or field names.
+from django.db import models
+
+
+class Visitnotes(models.Model):
+    noteid = models.BigAutoField(db_column='NoteID')  # Field name made lowercase.
+    note = models.CharField(db_column='Note', max_length=500, db_collation='Arabic_CI_AS')  # Field name made lowercase.
+    notetime = models.CharField(db_column='NoteTime', max_length=20, db_collation='Arabic_CI_AS')  # Field name made lowercase.
+    notedate = models.CharField(db_column='NoteDate', max_length=12, db_collation='Arabic_CI_AS')  # Field name made lowercase.
+    gnoteid = models.CharField(db_column='GNoteID', primary_key=True, max_length=36)  # Field name made lowercase.
+    gcreatorid = models.CharField(db_column='GCreatorID', max_length=36)  # Field name made lowercase.
+
+    class Meta:
+        managed = False
+        db_table = 'VisitNotes'
+
+
+class Visitmessages(models.Model):
+    messageid = models.BigAutoField(db_column='MessageID')  # Field name made lowercase.
+    messagetype = models.CharField(db_column='MessageType', max_length=30, db_collation='Arabic_CI_AS')  # Field name made lowercase.
+    messagetext = models.CharField(db_column='MessageText', max_length=1000, db_collation='Arabic_CI_AS', blank=True, null=True)  # Field name made lowercase.
+    audiopath = models.CharField(db_column='AudioPath', max_length=500, db_collation='Arabic_CI_AS', blank=True, null=True)  # Field name made lowercase.
+    audiocontenttype = models.CharField(db_column='AudioContentType', max_length=100, db_collation='Arabic_CI_AS', blank=True, null=True)  # Field name made lowercase.
+    messagetime = models.CharField(db_column='MessageTime', max_length=20, db_collation='Arabic_CI_AS')  # Field name made lowercase.
+    createdat = models.CharField(db_column='CreatedAt', max_length=12, db_collation='Arabic_CI_AS')  # Field name made lowercase.
+    gmessageid = models.CharField(db_column='GMessageID', primary_key=True, max_length=36)  # Field name made lowercase.
+    gsenderid = models.CharField(db_column='GSenderID', max_length=36)  # Field name made lowercase.
+    gcustomerid = models.CharField(db_column='GCustomerID', max_length=36)  # Field name made lowercase.
+
+    class Meta:
+        managed = False
+        db_table = 'VisitMessages'
