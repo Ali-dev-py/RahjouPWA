@@ -55,11 +55,38 @@
             form.append(input);
         });
         const areaSelect = document.getElementById('plan-area');
+        // Keep the native control as a fallback; enhance it with accessible toggle rows.
+        const areaList = document.createElement('div');
+        areaList.className = 'plan-area-list';
+        areaList.setAttribute('role','group');
+        areaList.setAttribute('aria-label','انتخاب مناطق جغرافیایی');
+        const areaButtons = Array.from(areaSelect.options, option => {
+            const button = document.createElement('button');
+            button.type = 'button'; button.className = 'plan-area-option';
+            button.setAttribute('aria-pressed',String(option.selected));
+            const icon = document.createElement('span'); icon.className = 'material-symbols-outlined'; icon.setAttribute('aria-hidden','true');
+            const name = document.createElement('span'); name.textContent = option.textContent;
+            button.append(icon,name);
+            button.addEventListener('click', () => {
+                if (areaSelect.disabled) return;
+                option.selected = !option.selected;
+                areaSelect.dispatchEvent(new Event('change',{bubbles:true}));
+            });
+            areaList.append(button);
+            return {button,option,icon};
+        });
+        const syncAreas = () => areaButtons.forEach(({button,option,icon}) => {
+            button.setAttribute('aria-pressed',String(option.selected));
+            button.disabled = areaSelect.disabled;
+            icon.textContent = option.selected ? 'check_circle' : 'radio_button_unchecked';
+        });
+        areaSelect.after(areaList); areaSelect.hidden = true; syncAreas();
         const loadArea = async () => {
             const areas = Array.from(areaSelect.selectedOptions, option => option.value);
             const feedback = document.getElementById('plan-feedback');
+            syncAreas();
             if (!areas.length) {feedback.textContent = ''; return;}
-            areaSelect.disabled = true;
+            areaSelect.disabled = true; syncAreas();
             const save = form.querySelector('button[type="submit"]');
             save.disabled = true;
             feedback.textContent = 'در حال دریافت مشتریان منطقه…';
@@ -77,7 +104,7 @@
                     ? ''
                     : 'در این منطقه مشتری فعالی یافت نشد.';
             } catch (error) {feedback.textContent = error.message || 'دریافت مشتریان انجام نشد؛ دوباره تلاش کنید.';}
-            finally {areaSelect.disabled = false; save.disabled = false;}
+            finally {areaSelect.disabled = false; syncAreas(); save.disabled = false;}
         };
         areaSelect.addEventListener('change', loadArea);
     }
