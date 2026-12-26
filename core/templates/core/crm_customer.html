@@ -19,7 +19,7 @@
     <footer class="crm-chat-meta">بازدید · {{ report.visitdate|persian_digits }}{% if report.visittime %} · <bdi>{{ report.visittime|persian_digits }}</bdi>{% endif %}</footer>
 </article>{% endwith %}
 {% else %}{% with message=entry.item %}
-<article class="crm-chat-message crm-chat-message--management"><span class="crm-chat-sender">پیام مدیریت</span>
+<article class="crm-chat-message crm-chat-message--management"><span class="crm-chat-sender">{{ message.sender_name }}</span>
 {% if message.messagetype == 'AUDIO' %}<audio class="crm-message-audio" controls preload="none" src="{% url 'core:crm_message_audio' pk=customer.gcustomerid messageid=message.gmessageid %}"></audio>{% else %}<p class="crm-chat-text mb-0">{{ message.messagetext }}</p>{% endif %}
 <footer class="crm-chat-meta">{{ message.createdat|persian_digits }} · <bdi>{{ message.messagetime|persian_digits }}</bdi></footer></article>
 {% endwith %}{% endif %}
@@ -29,7 +29,13 @@
 </div></main>
 {% if crm_readonly %}
 <section class="crm-composer crm-manager-composer" data-manager-chat data-url="{% url 'core:crm_message_create' pk=customer.gcustomerid %}" aria-label="پیام مدیریت">
-<form data-message-form>{% csrf_token %}<textarea name="text" class="form-control mb-2" rows="2" maxlength="1000" placeholder="پیام برای ویزیتور…" aria-label="متن پیام"></textarea><div class="d-flex align-items-center gap-2 flex-wrap"><button class="btn btn-primary" type="submit">ارسال متن</button><button class="btn btn-outline-primary" type="button" data-manager-record aria-pressed="false">ضبط صدا</button><label class="btn btn-light mb-0">فایل صوتی<input type="file" class="visually-hidden" data-manager-file accept="audio/*,.m4a" aria-label="فایل صوتی"></label><button class="btn btn-success" type="button" data-manager-send-audio disabled>ارسال صدا</button><button class="btn btn-light" type="button" data-manager-discard hidden>حذف صدا</button></div><audio data-manager-preview controls hidden class="crm-message-audio mt-2"></audio><p class="small mb-0 mt-2" data-manager-status role="status"></p></form>
+<form data-message-form>{% csrf_token %}
+<div class="crm-manager-audio-draft" data-manager-audio-draft hidden><span class="material-symbols-outlined" aria-hidden="true">graphic_eq</span><audio data-manager-preview controls class="crm-message-audio"></audio><button class="crm-circle" type="button" data-manager-discard aria-label="حذف صدای ضبط‌شده"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button></div>
+<div class="crm-messenger-bar">
+<button class="crm-circle crm-messenger-mic" type="button" data-manager-record aria-pressed="false" aria-label="ضبط صدا"><span class="material-symbols-outlined" aria-hidden="true">mic</span></button>
+<textarea name="text" class="crm-messenger-text" rows="1" maxlength="1000" placeholder="پیام…" aria-label="متن پیام"></textarea>
+<button class="crm-circle crm-send" type="submit" data-manager-send disabled aria-label="ارسال پیام"><span class="material-symbols-outlined" aria-hidden="true">send</span></button>
+</div><p class="crm-messenger-status" data-manager-status role="status" aria-live="polite"></p></form>
 </section>{% endif %}
 {% if can_record %}
 <section class="crm-composer" data-crm-recorder data-upload-url="{% url 'core:crm_voice_upload' pk=customer.gcustomerid %}" aria-label="پیام صوتی جدید">
@@ -41,11 +47,11 @@
 <button class="crm-circle crm-mic" type="button" data-record aria-label="برای ضبط نگه دارید؛ برای قفل به بالا بکشید"><span class="material-symbols-outlined">mic</span></button>
 <button class="crm-circle crm-lock" type="button" data-lock hidden aria-label="قفل ضبط"><span class="material-symbols-outlined">lock_open</span></button>
 <button class="btn btn-danger btn-sm" type="button" data-stop hidden>پایان ضبط</button>
-<label class="crm-circle crm-attach" aria-label="انتخاب فایل صوتی"><span class="material-symbols-outlined" aria-hidden="true">attach_file</span><input type="file" data-audio-file accept="audio/*,.m4a" class="visually-hidden" aria-label="انتخاب فایل صوتی"></label>
+
 <button class="crm-circle crm-send" type="button" data-save disabled aria-label="ارسال پیام صوتی"><span class="material-symbols-outlined" aria-hidden="true">send</span></button>
 </div>
 </div></section>
 {% endif %}
 <dialog class="crm-voice-dialog" data-voice-dialog aria-labelledby="voice-dialog-title"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h6 mb-0" id="voice-dialog-title">صدای اصلی بازدید</h2><button class="crm-circle" type="button" data-dialog-close aria-label="بستن"><span class="material-symbols-outlined">close</span></button></div><p class="small text-secondary" data-voice-title></p><div class="crm-voice-player"><button class="crm-circle crm-mic" type="button" data-voice-play aria-label="پخش صدا"><span class="material-symbols-outlined">play_arrow</span></button><div class="flex-grow-1"><div class="crm-wave" aria-hidden="true">▂ ▅ ▃ ▇ ▄ ▆ ▂ ▅ ▇ ▃ ▅ ▂ ▆ ▄ ▇ ▃ ▅</div><input type="range" min="0" max="100" value="0" data-voice-seek aria-label="موقعیت پخش صدا"><div class="d-flex justify-content-between small"><span data-voice-time>۰۰:۰۰</span><button type="button" class="crm-speed" data-voice-speed aria-label="سرعت پخش">۱×</button></div></div></div><p class="small text-danger" data-voice-error role="status"></p><audio preload="none" data-voice-audio></audio></dialog>
 {% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/crm.js' %}?v=4" defer></script><script src="{% static 'js/crm-chat.js' %}?v=1" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/crm.js' %}?v=5" defer></script><script src="{% static 'js/crm-chat.js' %}?v=2" defer></script>{% endblock %}

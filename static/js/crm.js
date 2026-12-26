@@ -42,7 +42,7 @@
     const recording = () => recorder?.state === 'recording';
     const cleanupMic = () => { stream?.getTracks().forEach(track => track.stop()); clearInterval(timer); };
     const refresh = () => {
-        mic.disabled = pending; file.disabled = pending || requesting || recording();
+        mic.disabled = pending; if (file) file.disabled = pending || requesting || recording();
         send.disabled = pending || requesting || recording() || !blob;
         stop.hidden = !recording(); lockButton.hidden = !recording();
         lockButton.querySelector('span').textContent = locked ? 'lock' : 'lock_open';
@@ -52,7 +52,7 @@
     function discard() {
         preview.pause(); preview.removeAttribute('src'); preview.load();
         if (blobUrl) URL.revokeObjectURL(blobUrl);
-        blob = null; blobUrl = ''; savedUrl = ''; audioUrl = ''; draft.hidden = true; file.value = ''; refresh();
+        blob = null; blobUrl = ''; savedUrl = ''; audioUrl = ''; draft.hidden = true; if (file) file.value = ''; refresh();
     }
     function select(value) {
         discard();
@@ -93,7 +93,7 @@
     mic.addEventListener('contextmenu', event => event.preventDefault());
     lockButton.addEventListener('click', lockRecording); stop.addEventListener('click', finish);
     $('discard').addEventListener('click', () => { if (!pending) { discard(); message('ضبط حذف شد.'); } });
-    file.addEventListener('change', () => select(file.files[0]));
+    file?.addEventListener('change', () => select(file.files[0]));
     async function post(url, data) {
         const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 205000);
         try {
