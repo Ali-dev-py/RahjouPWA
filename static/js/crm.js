@@ -36,7 +36,7 @@
     const preview = $('preview-audio'), draft = $('draft'), status = $('recorder-status');
     const csrf = panel.querySelector('[name=csrfmiddlewaretoken]').value;
     player(preview, $('preview-play'), $('preview-seek'));
-    let recorder, stream, blob, blobUrl = '', savedUrl = '', audioUrl = '', pending = false, requesting = false;
+    let recorder, stream, blob, blobUrl = '', savedUrl = '', audioUrl = '', visitStamp = '', pending = false, requesting = false;
     let holding = false, locked = false, originY = 0, timer, elapsed = 0, pointerId = null;
     const message = (text, error = false) => { status.textContent = text; status.classList.toggle('text-danger', error); };
     const recording = () => recorder?.state === 'recording';
@@ -116,9 +116,10 @@
         if (!blob || pending || recording()) return;
         pending = true; preview.pause(); refresh(); message('در حال ذخیره و آماده‌سازی خلاصه…');
         try {
-            if (!savedUrl) { const form = new FormData(); form.append('audio',blob,'visit-audio'); const result = await post(panel.dataset.uploadUrl,form); savedUrl = result.transcribe_url; audioUrl = result.audio_url; }
+            if (!savedUrl) { const form = new FormData(); form.append('audio',blob,'visit-audio'); const result = await post(panel.dataset.uploadUrl,form); savedUrl = result.transcribe_url; audioUrl = result.audio_url; visitStamp = [result.date, result.time].filter(Boolean).join(' · '); }
             const result = await post(savedUrl);
             const row = document.createElement('article'); row.className = 'crm-chat-message crm-chat-message--own'; showSummary(row,result.summary,audioUrl);
+            const footer = document.createElement('footer'); footer.className = 'crm-chat-meta'; footer.textContent = fa(visitStamp); row.append(footer);
 
             $('empty-chat')?.remove(); $('chat-messages').append(row); row.scrollIntoView({behavior:'smooth',block:'center'});
             discard(); message('خلاصه گزارش ارسال شد.');
