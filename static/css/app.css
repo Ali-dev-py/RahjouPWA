@@ -1674,3 +1674,23 @@ textarea {
 .crm-chat-management .app-main { padding-bottom:15rem; }
 .crm-chat-sender { overflow-wrap:anywhere; }
 @media(max-width:360px) { .crm-messenger-bar { gap:.25rem; } .crm-manager-composer { padding:.4rem; } }
+
+/* Multi-area selections: soft green, with an explicit checked state. */
+.plan-area-list { display:grid; gap:.5rem; max-height:18rem; overflow:auto; padding:.2rem; }
+.plan-area-option { display:flex; align-items:center; gap:.6rem; width:100%; padding:.75rem .85rem; border:1px solid #dfe7e2; border-radius:.85rem; background:#fafcfb; color:#52665a; text-align:start; font:inherit; font-size:.85rem; transition:background-color .15s,border-color .15s; }
+.plan-area-option > .material-symbols-outlined { color:#9bad9f; font-size:1.3rem; flex-shrink:0; }
+.plan-area-option[aria-pressed="true"] { background:#e4f4e9; border-color:#a4d4b5; color:#246441; font-weight:600; }
+.plan-area-option[aria-pressed="true"] > .material-symbols-outlined { color:#32935b; }
+.plan-area-option:hover { border-color:#82b697; }
+.plan-area-option:focus-visible { outline:3px solid #73af8c; outline-offset:2px; }
+.plan-area-option:disabled { cursor:wait; opacity:.65; }
+.plan-area-picker > select[hidden] { display:none; }
+.crm-day-note { border:1px solid #eadcae; border-inline-start:4px solid #d5b35f; background:linear-gradient(120deg,#fffaed,#fff6dc); border-radius:1rem; box-shadow:0 3px 12px rgb(112 86 27 / 5%); padding:1rem; gap:.8rem; }
+.crm-day-note > .material-symbols-outlined { display:inline-flex; align-items:center; justify-content:center; width:2.15rem; height:2.15rem; border-radius:.7rem; background:#f7eac0; color:#a18230; flex-shrink:0; }
+.crm-day-note > div { flex:1; min-width:0; }
+.crm-day-note p { color:#695629; line-height:1.95; }
+.crm-day-note footer { display:flex; align-items:center; justify-content:flex-end; gap:.25rem; margin-top:.6rem; color:#937b43; font-size:.7rem; opacity:1; }
+.crm-day-note footer .material-symbols-outlined { font-size:.95rem; }
+.crm-day-notes > details { padding:.75rem 1rem; border:1px dashed #d9cfad; border-radius:.85rem; background:#fffdf6; }
+.crm-day-notes > details > summary { color:#80672f; font-size:.8rem; font-weight:600; cursor:pointer; }
+@media(prefers-reduced-motion:reduce) { .plan-area-option { transition:none; } }
