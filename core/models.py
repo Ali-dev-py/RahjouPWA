@@ -1396,8 +1396,7 @@ class Daryaftkind(models.Model):
 
 
 class Visitreports(models.Model):
-    # SQL Server identity is read-only; GVisitID is the ORM primary key.
-    visitid = models.BigIntegerField(db_column='VisitID', blank=True, null=True, editable=False)
+    visitid = models.BigAutoField(db_column='VisitID')
     gvisitid = models.CharField(db_column='GVisitID', primary_key=True, max_length=36)
     gcustomerid = models.CharField(db_column='GCustomerId', max_length=36)
     gvisitorid = models.CharField(db_column='GVisitorID', max_length=36)
@@ -1408,11 +1407,12 @@ class Visitreports(models.Model):
     summary = models.CharField(db_column='Summary', max_length=1000, db_collation='Arabic_CI_AS', blank=True, null=True)
     processingstatus = models.CharField(db_column='ProcessingStatus', max_length=30, db_collation='Arabic_CI_AS')
     createdat = models.CharField(db_column='CreatedAt', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)
+    visittime = models.CharField(db_column='VisitTime', max_length=10, db_collation='Arabic_CI_AS')
 
     class Meta:
         managed = False
         db_table = 'VisitReports'
-
+        
 
 class Visitplans(models.Model):
     # Database-generated SQL Server identity; omitted from inserts.
@@ -1431,7 +1431,7 @@ class Visitplans(models.Model):
 
 
 class Visitnotes(models.Model):
-    noteid = models.BigAutoField(db_column='NoteID')
+    noteid = models.IntegerField(db_column='NoteID')
     note = models.CharField(db_column='Note', max_length=500, db_collation='Arabic_CI_AS')
     notetime = models.CharField(db_column='NoteTime', max_length=20, db_collation='Arabic_CI_AS')
     notedate = models.CharField(db_column='NoteDate', max_length=12, db_collation='Arabic_CI_AS')
@@ -1444,7 +1444,7 @@ class Visitnotes(models.Model):
 
 
 class Visitmessages(models.Model):
-    messageid = models.BigAutoField(db_column='MessageID')
+    messageid = models.IntegerField(db_column='MessageID')
     messagetype = models.CharField(db_column='MessageType', max_length=30, db_collation='Arabic_CI_AS')
     messagetext = models.CharField(db_column='MessageText', max_length=1000, db_collation='Arabic_CI_AS', blank=True, null=True)
     audiopath = models.CharField(db_column='AudioPath', max_length=500, db_collation='Arabic_CI_AS', blank=True, null=True)
@@ -1458,3 +1458,4 @@ class Visitmessages(models.Model):
     class Meta:
         managed = False
         db_table = 'VisitMessages'
+
