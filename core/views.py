@@ -5686,6 +5686,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         candidate_query = urlencode({'visitor': visitor.gvisitorid if visitor else '', 'date': date_key(day), 'q': query, 'period': period, 'edit': '1' if has_plan else '0'}) + '&'
         view_url = self.day_url(visitor, date_key(day), period) if visitor else reverse('core:crm_planning')
         day_name = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'][day.weekday()]
+        from .planning_areas import visitor_areas
         return render(request, 'core/crm_planning_day.html' if day_mode else 'core/crm_planning.html', dict(visitors=visitors, visitor=visitor, readonly=readonly,
             date=date_key(day), day_name=day_name, week_url=week_url, candidate_query=candidate_query,
             period=period, month_days=month_days, month_title=day.strftime('%Y/%m'),
@@ -5697,7 +5698,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             unplanned_customers=unplanned_customers, has_plan=has_plan, can_edit=can_edit, view_url=view_url, edit_url=view_url+'&edit=1',
             min_replan_gregorian=max(today(), day+timedelta(days=1)).togregorian().isoformat(),
             prev_week=date_key(start-timedelta(days=7)), next_week=date_key(start+timedelta(days=7)),
-            areas=Areageography.objects.using('plus').order_by('name') if editable else [],
+            areas=visitor_areas(visitor) if editable else [],
             candidates=candidate_page, query=query, calendar_gregorian=timezone.localdate().isoformat()))
 
     def post(self, request):
@@ -5776,8 +5777,20 @@ class CRMPlanningAreaView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View)
     def get(self, request):
         if is_visitor(request.plus_user):
             raise PermissionDenied()
-        area = get_object_or_404(Areageography.objects.using('plus'), gareageographyid__iexact=str(request.GET.get('area', '')))
-        customers = CRMPlanningView.customers(self).filter(gareageoghrafiid__in=variants([area.gareageographyid])).order_by('custname')
+        from .planning_areas import visitor_customers, visitor_areas
+        try:
+            visitor_id = str(uuid.UUID(request.GET.get('visitor', '')))
+            area_ids = {str(uuid.UUID(value)).lower() for value in request.GET.getlist('area')}
+        except (ValueError, TypeError, AttributeError):
+            return JsonResponse({'error': 'ویزیتور یا منطقه معتبر نیست.'}, status=400)
+        if not area_ids or len(area_ids) > 500:
+            return JsonResponse({'error': 'بین ۱ تا ۵۰۰ منطقه انتخاب کنید.'}, status=400)
+        visitor = get_object_or_404(ViewAllvisitors.objects.using('plus').exclude(active=False), gvisitorid__iexact=visitor_id)
+        allowed = {guid(value) for value in visitor_areas(visitor).values_list('gareageographyid', flat=True)}
+        if not area_ids.issubset(allowed):
+            return JsonResponse({'error': 'منطقه انتخاب‌شده متعلق به مشتریان این ویزیتور نیست.'}, status=400)
+        from django.db.models.functions import Lower
+        customers = visitor_customers(visitor).annotate(area_key=Lower('gareageoghrafiid')).filter(area_key__in=area_ids).order_by('custname')
         from .crm_cards import decorate_customers
         rows = list(customers[:5001])
         if len(rows) > 5000:

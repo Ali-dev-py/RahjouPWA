@@ -56,15 +56,17 @@
         });
         const areaSelect = document.getElementById('plan-area');
         const loadArea = async () => {
-            const area = areaSelect.value;
+            const areas = Array.from(areaSelect.selectedOptions, option => option.value);
             const feedback = document.getElementById('plan-feedback');
-            if (!area) {feedback.textContent = 'منطقه را انتخاب کنید.'; return;}
+            if (!areas.length) {feedback.textContent = ''; return;}
             areaSelect.disabled = true;
             const save = form.querySelector('button[type="submit"]');
             save.disabled = true;
             feedback.textContent = 'در حال دریافت مشتریان منطقه…';
             try {
-                const response = await fetch(areaSelect.dataset.url + '?area=' + encodeURIComponent(area), {headers:{Accept:'application/json'}});
+                const params = new URLSearchParams({visitor:areaSelect.dataset.visitor});
+                areas.forEach(area => params.append('area',area));
+                const response = await fetch(areaSelect.dataset.url + '?' + params.toString(), {headers:{Accept:'application/json'}});
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error || 'دریافت مشتریان انجام نشد؛ دوباره تلاش کنید.');
                 const ids = new Set(rows().map(row => canonical(row.dataset.id)));
