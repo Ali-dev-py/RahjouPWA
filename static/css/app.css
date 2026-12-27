@@ -1761,21 +1761,21 @@ textarea {
     border-radius:1rem; box-shadow:0 3px 12px rgb(31 55 43 / 4%);
     overflow-wrap:anywhere; min-width:0;
 }
-.planning-day-page .day-customer-card[data-potential="1"] { --day-card-tint:#fffbf0; --day-card-edge:#ece5d5; }
+.planning-day-page .day-customer-card[data-potential="1"] { --day-card-tint:#fff1f1; --day-card-edge:#f0dcdc; }
 .planning-day-page .day-customer-card .crm-customer-row { background:transparent; }
 .planning-day-page .day-customer-card .crm-customer-name { gap:.35rem; line-height:1.7; }
 .planning-day-page .day-customer-card .crm-customer-name strong { font-size:.85rem; color:#263a31; }
-.planning-day-page .crm-prospect-badge { font-size:.58rem; padding:.12rem .35rem; background:#f5ecd4; color:#74603b; border:0; }
+.planning-day-page .crm-prospect-badge { font-size:.58rem; padding:.12rem .35rem; background:#fbe4e4; color:#9c4c50; border:0; }
 .planning-day-page .crm-area-tag { font-size:.62rem; background:#edf0f4; color:#536173; border:1px solid #e0e5eb; }
 .planning-day-page .crm-customer-tags { margin-top:.3rem; }
 .planning-day-page .crm-visit-tag { font-size:.62rem; background:transparent; padding-inline:0; color:#819087; }
 .planning-day-page .crm-customer-phone { display:none; }
 .planning-day-page [data-day-card][hidden] { display:none !important; }
 /* Match each status to its former badge palette, independent of customer type. */
-.planning-day-page .day-status-icon--complete { color:#317361; background:#eaf3ef; }
-.planning-day-page .day-status-icon--pending { color:#566b87; background:#edf1f7; }
-.planning-day-page .day-status-icon--missed { color:#a15862; background:#f8edef; }
-.planning-day-page .day-status-icon--unplanned { color:#766296; background:#f1edf7; }
+.planning-day-page .day-status-icon--complete { color:#176343; background:#e0f4e9; }
+.planning-day-page .day-status-icon--pending { color:#805c13; background:#fff3d9; }
+.planning-day-page .day-status-icon--missed { color:#a23c36; background:#fce8e7; }
+.planning-day-page .day-status-icon--unplanned { color:#3c6898; background:#e1edfb; }
 .planning-day-page .day-replan { display:inline-flex; align-items:center; justify-content:center; width:2.75rem; height:2.75rem; padding:.5rem; border:0; background:transparent; color:#728579; flex-shrink:0; box-shadow:none; }
 .planning-day-page .day-replan:hover { color:#275b40; background:rgb(39 91 64 / 6%); }
 .planning-day-page .day-replan:focus-visible { outline:2px solid #6d9e87; outline-offset:1px; }
@@ -1790,12 +1790,12 @@ textarea {
     color:var(--filter-ink); background:var(--filter-tint); font:inherit; font-size:.7rem; line-height:1.6;
     cursor:pointer; transition:box-shadow .15s,border-color .15s;
 }
-.day-filter-group button[data-day-filter="complete"] { --filter-ink:#317361; --filter-tint:#eaf3ef; --filter-edge:#80aa9a; }
+.day-filter-group button[data-day-filter="complete"] { --filter-ink:#176343; --filter-tint:#eaf6ef; --filter-edge:#76b393; }
 .day-filter-group button[data-day-type="0"] { --filter-ink:#526d59; --filter-tint:#f0f5f1; --filter-edge:#9fb4a4; }
-.day-filter-group button[data-day-filter="pending"] { --filter-ink:#566b87; --filter-tint:#edf1f7; --filter-edge:#99abc2; }
-.day-filter-group button[data-day-type="1"] { --filter-ink:#74603b; --filter-tint:#faf4e7; --filter-edge:#c3af83; }
-.day-filter-group button[data-day-filter="missed"] { --filter-ink:#a15862; --filter-tint:#f8edef; --filter-edge:#c99ba1; }
-.day-filter-group button[data-day-filter="unplanned"] { --filter-ink:#766296; --filter-tint:#f1edf7; --filter-edge:#b0a0c6; }
+.day-filter-group button[data-day-filter="pending"] { --filter-ink:#805c13; --filter-tint:#fff5df; --filter-edge:#d2ac54; }
+.day-filter-group button[data-day-type="1"] { --filter-ink:#9c4c50; --filter-tint:#fff0f0; --filter-edge:#d5a0a3; }
+.day-filter-group button[data-day-filter="missed"] { --filter-ink:#a23c36; --filter-tint:#fceeed; --filter-edge:#d58c85; }
+.day-filter-group button[data-day-filter="unplanned"] { --filter-ink:#3c6898; --filter-tint:#eaf1fb; --filter-edge:#89acd6; }
 .day-filter-group button .material-symbols-outlined { font-size:1.25rem; }
 .day-filter-group button[aria-pressed="true"] { border-color:var(--filter-edge); box-shadow:inset 0 0 0 1px var(--filter-edge); font-weight:700; }
 .day-filter-group button:hover { border-color:var(--filter-edge); }

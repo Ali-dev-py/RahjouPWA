@@ -120,7 +120,28 @@
         document.getElementById('replan-id').value = button.dataset.plan || '';
         document.getElementById('replan-customer').value = button.dataset.customer || '';
         document.getElementById('replan-name').textContent = button.dataset.name;
-        document.getElementById('due-date').value = ''; dialog.showModal();
+        document.getElementById('due-date').value = ''; document.getElementById('replan-error').textContent = ''; dialog.showModal();
     }));
+    let replanning = false;
+    dialog?.addEventListener('cancel', event => { if (replanning) event.preventDefault(); });
+    dialog?.querySelector('form').addEventListener('submit', async event => {
+        event.preventDefault();
+        if (replanning) return;
+        const replanForm = event.currentTarget, error = document.getElementById('replan-error');
+        const data = new FormData(replanForm);
+        error.textContent = ''; replanning = true;
+        replanForm.querySelectorAll('button').forEach(button => button.disabled = true);
+        try {
+            const response = await fetch(location.pathname, {method:'POST',body:data,headers:{Accept:'application/json'}});
+            if (response.redirected) throw new Error('نشست منقضی شده است؛ دوباره وارد شوید.');
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'ثبت برنامه انجام نشد.');
+            location.assign(result.url);
+        } catch (err) {
+            error.textContent = err.message || 'خطای ارتباط؛ دوباره تلاش کنید.'; error.focus();
+        } finally {
+            replanning = false; replanForm.querySelectorAll('button').forEach(button => button.disabled = false);
+        }
+    });
     document.getElementById('replan-close')?.addEventListener('click', () => dialog.close());
 })();

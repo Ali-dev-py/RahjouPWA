@@ -178,3 +178,11 @@ Nonvisitors can use the calendar-icon action to schedule another visit for pendi
 Day filters use selectable boxes for complete, pending, missed, out-of-plan, regular and potential. Multiple statuses combine with OR, multiple customer types combine with OR, and the two groups combine with AND. No selection means all; Show All clears both groups. Filters include a visible count and operate on day cards only, not search candidates. They hide rows without removing/disabled inputs, so filtering cannot drop customers when saving a plan. Dynamically added draft rows participate as pending. Filter selection is page-local.
 
 Temporary checks passed Django/templates, day-only status/phone/area rendering, filter combinations/reset/out-of-plan behavior and preservation of draft inputs, pending/missed/complete replanning, authorized out-of-plan scheduling, forged unplanned rejection and visitor denial. Live database and real-device visual checks remain pending.
+
+### Friday availability and replanning validation (current)
+
+Friday is now a valid planning/replanning day, including clickable monthly day cards and the replanning calendar. This supersedes earlier non-Friday restrictions; past-date and later-than-source-date checks remain unchanged. Replanning submits asynchronously with JSON validation errors displayed inside the open dialog, retaining the entered date and customer/plan selection. A successful submission navigates to the target day. Without JavaScript, validation errors redirect back to the source day with a flash message rather than a plain error document.
+
+Status colors are restored to green/amber/red/blue. Potential-customer cards, their badges and type filters use pale red; real-customer card colors remain unchanged. Disabled-date crosshatching remains for dates before the allowed minimum.
+
+Django system/template checks, JavaScript syntax, diff checks and JSON validation-response checks passed. Live database and browser interaction verification remain pending.
