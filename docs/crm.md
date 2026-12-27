@@ -168,3 +168,13 @@ Temporary SQLite checks passed: Django system/template checks, visitor-scoped no
 ### Chat and prospect action presentation
 
 Customer chat places all report summaries on the physical right and management messages on the left for visitors; nonvisitors see the reverse. This grouping is based on record type and role, not the individual report author. Existing summary-edit and message-edit/delete actions use compact labeled icons. The planning heading no longer has a surrounding colored box. Prospect Edit actions now include a person-plus link to the existing confirmed promotion form; promotion still reuses the customer GUID and preserves visit/history associations and existing account-creation rules.
+
+### Day-card presentation and filters
+
+Day pages now omit prospect edit/promote actions (customer pages retain them), phone numbers and text status badges. Status icons replace the person avatar, area appears beside the name, prospects keep a smaller badge, and real/prospect cards have distinct pale green/gold backgrounds. Completed cards no longer have their extra edge border. Shared cards on other pages retain their existing presentation.
+
+Nonvisitors can use the calendar-icon action to schedule another visit for pending, missed or completed plans. The original plan is preserved. Out-of-plan visited customers can also be scheduled; the server checks a recording-backed report for the selected visitor/day. Existing future-date, non-Friday, active-customer and duplicate-target protections still apply. Visitors cannot replan.
+
+Day filters use selectable boxes for complete, pending, missed, out-of-plan, regular and potential. Multiple statuses combine with OR, multiple customer types combine with OR, and the two groups combine with AND. No selection means all; Show All clears both groups. Filters include a visible count and operate on day cards only, not search candidates. They hide rows without removing/disabled inputs, so filtering cannot drop customers when saving a plan. Dynamically added draft rows participate as pending. Filter selection is page-local.
+
+Temporary checks passed Django/templates, day-only status/phone/area rendering, filter combinations/reset/out-of-plan behavior and preservation of draft inputs, pending/missed/complete replanning, authorized out-of-plan scheduling, forged unplanned rejection and visitor denial. Live database and real-device visual checks remain pending.

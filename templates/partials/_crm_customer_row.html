@@ -1,10 +1,11 @@
 {% load crm_tags %}
 {% crm_can_edit_prospect customer as can_edit_prospect %}
-<div class="crm-customer-card">
+<div class="crm-customer-card{% if day_card %} day-customer-card{% endif %}"{% if day_card %} data-day-card data-status="{% if unplanned %}unplanned{% else %}{{ plan.status }}{% endif %}" data-potential="{% if customer.custtypecode == 1 %}1{% else %}0{% endif %}"{% endif %}>
 <a class="crm-customer-row" href="{{ customer_url }}">
-    {% include "partials/_crm_customer_identity.html" with customer=customer plan=plan only %}
+    {% include "partials/_crm_customer_identity.html" with customer=customer plan=plan day_card=day_card unplanned=unplanned only %}
     <span class="material-symbols-outlined crm-row-chevron" aria-hidden="true">chevron_left</span>
 </a>
 
-{% if can_edit_prospect %}{% include "partials/_crm_prospect_edit_button.html" with customer=customer only %}{% endif %}
+{% if day_card and unplanned and not readonly %}<button type="button" class="btn btn-sm btn-outline-primary plan-replan" data-customer="{{ customer.gcustomerid }}" data-name="{{ customer.custname }}" title="برنامه‌ریزی مجدد" aria-label="برنامه‌ریزی مجدد {{ customer.custname }}"><span class="material-symbols-outlined" aria-hidden="true">edit_calendar</span></button>{% endif %}
+{% if can_edit_prospect and not day_card %}{% include "partials/_crm_prospect_edit_button.html" with customer=customer only %}{% endif %}
 </div>

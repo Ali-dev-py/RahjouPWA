@@ -5721,16 +5721,19 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                 reconcile(existing)
                 if request.POST.get('action') == 'replan':
                     source = next((p for p in existing if guid(p.gplanid) == guid(request.POST.get('plan'))), None)
-                    if source is None or source.status != 'complete':
-                        raise ValidationError('فقط بازدید تکمیل‌شده قابل برنامه‌ریزی مجدد است.')
+                    customer_id = source.gcustomerid if source else request.POST.get('customer', '')
+                    if source is None and (request.POST.get('plan') or not customer_id or not Visitreports.objects.using('plus').filter(
+                        gvisitorid__in=variants([visitor.gvisitorid]), visitdate=date_key(day),
+                        gcustomerid__in=variants([customer_id])).exclude(audiopath__isnull=True).exclude(audiopath='').exists()):
+                        raise ValidationError('برنامه یا بازدید خارج از برنامه مورد نظر یافت نشد.')
                     target = parse_date(request.POST.get('target'))
                     if target <= day or target < today() or target.weekday() == 6:
                         raise ValidationError('تاریخ جدید باید پس از بازدید قبلی، از امروز به بعد و غیرجمعه باشد.')
-                    if not self.customers().filter(gcustomerid__in=variants([source.gcustomerid])).exists():
+                    if not self.customers().filter(gcustomerid__in=variants([customer_id])).exists():
                         raise ValidationError('مشتری فعال نیست.')
                     if not Visitplans.objects.using('plus').filter(gvisitorid__in=variants([visitor.gvisitorid]),
-                        gcustomerid__in=variants([source.gcustomerid]), plandate=date_key(target)).exists():
-                        insert_plan(visitor.gvisitorid, source.gcustomerid, creator, date_key(target))
+                        gcustomerid__in=variants([customer_id]), plandate=date_key(target)).exists():
+                        insert_plan(visitor.gvisitorid, customer_id, creator, date_key(target))
                     day = target
                 else:
                     if day < today() or day.weekday() == 6:
