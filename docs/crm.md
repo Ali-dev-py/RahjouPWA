@@ -152,3 +152,15 @@ The daily planner's area selector now supports multiple areas and only lists are
 Multi-area expansion remains additive: selecting areas adds missing customers to the current draft; changing/deselecting areas does not silently remove previously selected customers. Use each card's trash action for removal, then save. The 5,000-customer limit and server-side final-list validation remain in effect.
 
 Temporary SQLite checks passed for assignment case variants, visitor-specific area choices, exclusion of deleted customers, shared-area isolation, multi-area union, visitors without assigned customers, invalid/foreign area rejection, and visitor-role denial. Django/template, JavaScript syntax and diff checks passed. Live SQL Server and real-device multiselect verification remain pending.
+
+### Visitor-scoped notes and management actions (current behavior)
+
+This supersedes the earlier date-only/shared-note design: VisitNotes.GVisitorID now stores the selected visitor GUID. Day pages filter on **both NoteDate and GVisitorID**. Existing records without a visitor association are not shown globally; assign their intended visitor explicitly if they must remain visible. No automatic visitor backfill is performed. NoteID remains a read-only BigIntegerField in Django with GNoteID as primary key; the existing identity-aware insert helper respects SQL Server's identity column.
+
+Nonvisitors can create, edit, and delete notes for the selected visitor/day. Edits retain the original creator/time/date/visitor. Every edit/delete resolves the note within the submitted day and visitor scope, and deletes require UI confirmation. Visitor users cannot write notes.
+
+All nonvisitors (not only the sender) can edit management TEXT messages and delete TEXT/AUDIO messages in customer timelines. Text edits preserve sender and timestamp. AUDIO content cannot be edited. Each mutation enforces the customer scope and role server-side, uses POST/CSRF and transaction locking. Deleted audio is removed only after database commit; rollback leaves its file intact. These actions do not edit/delete VisitReports or their recordings.
+
+Day pages save vertical scroll position in sessionStorage per visitor/date and restore it after reload/navigation or note/plan form submission. Native back-forward cache restoration is left intact. Storage failures are nonfatal, and explicit fragment navigation is respected.
+
+Temporary SQLite checks passed: Django system/template checks, visitor-scoped note persistence, cross-author editing/deletion, cross-visitor/customer isolation, validation, role denial, text-versus-voice rules, and post-commit audio cleanup/rollback safety. Temporary JavaScript checks passed syntax and scroll restoration/isolation/back-cache handling. Real SQL Server schema and browser/mobile verification remain deployment checks. No persistent test modules were added.

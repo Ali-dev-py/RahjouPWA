@@ -9,6 +9,7 @@ register_converter(InventoryUUIDConverter, "inventory_uuid")
 app_name = "core"
 
 urlpatterns = [
+    path("crm/customers/<inventory_uuid:pk>/messages/<inventory_uuid:messageid>/manage/", CRMMessageManageView.as_view(), name="crm_message_manage"),
     path("sale-requests/<inventory_uuid:pk>/convert/", SaleRequestConvertView.as_view(), name="sale_request_convert"),
     path("crm/planning/notes/", CRMDayNoteView.as_view(), name="crm_day_note"),
     path("crm/customers/<inventory_uuid:pk>/messages/", CRMMessageCreateView.as_view(), name="crm_message_create"),
