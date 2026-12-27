@@ -17,7 +17,7 @@
         const row = document.createElement('article'); row.className = 'plan-customer card crm-plan-customer'; row.classList.add('day-customer-card'); row.setAttribute('data-day-card',''); row.dataset.status = 'pending'; row.dataset.id = id; row.dataset.name = name; row.dataset.mobile = metadata.mobile || ''; row.dataset.area = metadata.area || ''; row.dataset.lastVisit = metadata.last_visit || ''; row.dataset.potential = metadata.potential ? '1' : '0';
         const input = document.createElement('input'); input.type = 'hidden'; input.name = 'customers'; input.value = id;
         const line = document.createElement('div'); line.className = 'plan-customer-main crm-customer-row';
-        const avatar = document.createElement('span'); avatar.className = 'crm-avatar material-symbols-outlined'; avatar.textContent = 'schedule'; avatar.setAttribute('role', 'img'); avatar.setAttribute('aria-label', 'در انتظار');
+        const avatar = document.createElement('span'); avatar.className = 'crm-avatar material-symbols-outlined day-status-icon day-status-icon--pending'; avatar.textContent = 'schedule'; avatar.setAttribute('role', 'img'); avatar.setAttribute('aria-label', 'در انتظار');
         const label = document.createElement('strong'); label.textContent = name; label.className = 'd-block';
         const identity = document.createElement('span'); identity.className = 'crm-customer-identity flex-grow-1 min-width-0'; identity.append(label);
         if (metadata.potential) {const badge = document.createElement('span'); badge.className = 'crm-prospect-badge'; badge.textContent = 'بالقوه'; label.append(' ', badge);}

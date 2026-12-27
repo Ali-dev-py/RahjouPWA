@@ -1,5 +1,5 @@
 {% load i18n_extras %}
-<span class="crm-avatar material-symbols-outlined" aria-hidden="true">{% if day_card %}{% if plan.status == 'complete' %}check_circle{% elif plan.status == 'missed' %}event_busy{% elif plan %}schedule{% elif unplanned %}event_available{% else %}schedule{% endif %}{% else %}person{% endif %}</span>
+<span class="crm-avatar material-symbols-outlined{% if day_card %} day-status-icon day-status-icon--{% if unplanned %}unplanned{% elif plan %}{{ plan.status }}{% else %}pending{% endif %}{% endif %}" aria-hidden="true">{% if day_card %}{% if plan.status == 'complete' %}check_circle{% elif plan.status == 'missed' %}event_busy{% elif plan %}schedule{% elif unplanned %}event_available{% else %}schedule{% endif %}{% else %}person{% endif %}</span>
 {% if day_card %}<span class="visually-hidden">{% if plan.status == 'complete' %}تکمیل‌شده{% elif plan.status == 'missed' %}بازدید نشده{% elif unplanned %}خارج از برنامه{% else %}در انتظار{% endif %}</span>{% endif %}
 <span class="crm-customer-identity flex-grow-1 min-width-0">
     <span class="crm-customer-name"><strong>{{ customer.custname }}</strong>{% if day_card and customer.crm_area %}<span class="crm-area-tag">{{ customer.crm_area }}</span>{% endif %}{% if customer.custtypecode == 1 %}<span class="crm-prospect-badge">بالقوه</span>{% endif %}</span>

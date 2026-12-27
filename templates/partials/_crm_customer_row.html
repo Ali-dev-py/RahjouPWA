@@ -6,6 +6,6 @@
     <span class="material-symbols-outlined crm-row-chevron" aria-hidden="true">chevron_left</span>
 </a>
 
-{% if day_card and unplanned and not readonly %}<button type="button" class="btn btn-sm btn-outline-primary plan-replan" data-customer="{{ customer.gcustomerid }}" data-name="{{ customer.custname }}" title="برنامه‌ریزی مجدد" aria-label="برنامه‌ریزی مجدد {{ customer.custname }}"><span class="material-symbols-outlined" aria-hidden="true">edit_calendar</span></button>{% endif %}
+{% if day_card and unplanned and not readonly %}<button type="button" class="btn btn-sm day-replan plan-replan" data-customer="{{ customer.gcustomerid }}" data-name="{{ customer.custname }}" title="برنامه‌ریزی مجدد" aria-label="برنامه‌ریزی مجدد {{ customer.custname }}"><span class="material-symbols-outlined" aria-hidden="true">edit_calendar</span></button>{% endif %}
 {% if can_edit_prospect and not day_card %}{% include "partials/_crm_prospect_edit_button.html" with customer=customer only %}{% endif %}
 </div>
