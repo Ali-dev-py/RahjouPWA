@@ -64,3 +64,17 @@ def timeline(customer, page_number):
         message.sender_name = senders.get(guid(message.gsenderid)) or 'کاربر'
     page.object_list = [dict(kind=r['chat_kind'], item=(report_map if r['chat_kind']=='report' else message_map)[r['chat_id'].lower()]) for r in rows]
     return page
+
+
+def day_notes(visitor, date):
+    """Decorate visitor/day notes with batched, case-normalized creator usernames."""
+    from .models import Visitnotes
+    notes = list(Visitnotes.objects.using('plus').filter(
+        notedate=date, gvisitorid__in=variants([visitor.gvisitorid])).order_by('notetime', 'noteid'))
+    creators = {}
+    for batch in guid_batches({note.gcreatorid for note in notes}):
+        creators.update({guid(user.gucode): user.uname for user in
+                         TuaUser.objects.using('plus').filter(gucode__in=batch).only('gucode', 'uname')})
+    for note in notes:
+        note.creator_name = (creators.get(guid(note.gcreatorid)) or '').strip() or 'کاربر'
+    return notes
