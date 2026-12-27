@@ -25,14 +25,19 @@
             const value = key(day);
             const button = document.createElement('button');
             button.type = 'button';
-            if (calendar.dataset.noFriday === '1' && day.getUTCDay() === 5) button.disabled = true;
-            if (calendar.dataset.minGregorian && day < new Date(calendar.dataset.minGregorian + 'T00:00:00Z')) button.disabled = true;
+            const reasons = [];
+            if (calendar.dataset.noFriday === '1' && day.getUTCDay() === 5) reasons.push('جمعه: برنامه‌ریزی مجاز نیست');
+            if (calendar.dataset.minGregorian && day < new Date(calendar.dataset.minGregorian + 'T00:00:00Z')) reasons.push('پیش از اولین تاریخ مجاز');
+            button.disabled = reasons.length > 0;
+            if (button.disabled) button.title = reasons.join(' · ');
             const selected = latin(input.value) === value;
             button.className = 'btn btn-sm ' + (selected ? 'btn-primary' : 'btn-light');
             button.setAttribute('aria-pressed', String(selected));
-            button.setAttribute('aria-label', fa(value));
+            button.setAttribute('aria-label', fa(value) + (reasons.length ? ' — ' + reasons.join(' · ') : ''));
+            button.setAttribute('aria-disabled', String(button.disabled));
             button.textContent = fa(parts(day).day);
             button.addEventListener('click', () => {
+                if (button.disabled) return;
                 input.value = fa(value);
                 input.dispatchEvent(new Event('change', {bubbles:true}));
                 calendar.open = false;

@@ -36,16 +36,16 @@
 {% empty %}<p id="plan-empty" class="crm-empty">برای این روز بازدیدی ثبت نشده است.</p>{% endfor %}</div>
 {% if editable %}<div class="plan-save-bar"><button type="submit" class="btn btn-primary">{% if has_plan %}ذخیره تغییرات{% else %}ذخیره برنامه روز{% endif %}</button>{% if has_plan %}<a id="plan-reset" class="btn btn-light" href="{{ view_url }}">لغو تغییرات</a>{% else %}<button type="button" id="plan-reset" class="btn btn-light">لغو تغییرات</button>{% endif %}</div>{% endif %}</form>
 
-<section class="plan-unplanned-section mt-4" aria-labelledby="unplanned-title"><h2 id="unplanned-title" class="h6 mb-3">بازدیدهای خارج از برنامه</h2><div class="d-grid gap-2">
+{% if unplanned_customers %}<section class="plan-unplanned-section mt-4" aria-labelledby="unplanned-title"><h2 id="unplanned-title" class="h6 mb-3">بازدیدهای خارج از برنامه</h2><div class="d-grid gap-2">
 {% for customer in unplanned_customers %}
 {% url 'core:crm_customer' pk=customer.gcustomerid as customer_base_url %}
 {% with customer_url=customer_base_url|add:"?from_day="|add:date|add:"&visitor="|add:visitor.gvisitorid|add:"&period="|add:period %}
 {% include "partials/_crm_customer_row.html" with customer=customer customer_url=customer_url request=request day_card=True unplanned=True readonly=readonly only %}
 {% endwith %}
 {% empty %}<p class="small text-secondary">بازدید خارج از برنامه ثبت نشده است.</p>{% endfor %}
-</div></section>
+</div></section>{% endif %}
 
 {% endblock %}
 {% block planning_dialog %}{% if not readonly %}<dialog id="plan-date-dialog" class="plan-dialog"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="replan"><input type="hidden" name="visitor" value="{{ visitor.gvisitorid }}"><input type="hidden" name="date" value="{{ date }}"><input type="hidden" name="period" value="{{ period }}"><input type="hidden" name="plan" id="replan-id"><input type="hidden" name="customer" id="replan-customer"><h2 class="h6">برنامه‌ریزی مجدد</h2><p id="replan-name" class="small"></p><label class="form-label" for="due-date">تاریخ جدید (شمسی)</label><input id="due-date" name="target" class="form-control" placeholder="۱۴۰۵/۰۱/۰۱" required autocomplete="off"><details class="dues-calendar mt-2" data-gregorian="{{ calendar_gregorian }}" data-min-gregorian="{{ min_replan_gregorian }}" data-no-friday="1" open><summary>انتخاب از تقویم</summary><div class="d-flex justify-content-between align-items-center my-2"><button type="button" class="btn btn-sm btn-light" data-calendar-prev>ماه قبل</button><strong data-calendar-title aria-live="polite"></strong><button type="button" class="btn btn-sm btn-light" data-calendar-next>ماه بعد</button></div><div class="dues-calendar__grid" data-calendar-grid></div></details><div class="d-flex gap-2"><button type="submit" class="btn btn-primary">ثبت برنامه جدید</button><button type="button" id="replan-close" class="btn btn-light">انصراف</button></div></form></dialog>{% endif %}
 {% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/crm-day-filters.js' %}?v=1" defer></script><script src="{% static 'js/crm-day-position.js' %}?v=1" defer></script><script src="{% static 'js/crm-planning.js' %}?v=13" defer></script><script src="{% static 'js/payment-dues.js' %}?v=2" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/crm-day-filters.js' %}?v=1" defer></script><script src="{% static 'js/crm-day-position.js' %}?v=1" defer></script><script src="{% static 'js/crm-planning.js' %}?v=13" defer></script><script src="{% static 'js/payment-dues.js' %}?v=3" defer></script>{% endblock %}
