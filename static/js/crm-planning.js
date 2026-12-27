@@ -14,18 +14,17 @@
     const add = (id, name, metadata = {}) => {
         if (rows().some(row => canonical(row.dataset.id) === canonical(id))) return;
         document.getElementById('plan-empty')?.remove();
-        const row = document.createElement('article'); row.className = 'plan-customer card crm-plan-customer'; row.dataset.id = id; row.dataset.name = name; row.dataset.mobile = metadata.mobile || ''; row.dataset.area = metadata.area || ''; row.dataset.lastVisit = metadata.last_visit || ''; row.dataset.potential = metadata.potential ? '1' : '0';
+        const row = document.createElement('article'); row.className = 'plan-customer card crm-plan-customer'; row.classList.add('day-customer-card'); row.setAttribute('data-day-card',''); row.dataset.status = 'pending'; row.dataset.id = id; row.dataset.name = name; row.dataset.mobile = metadata.mobile || ''; row.dataset.area = metadata.area || ''; row.dataset.lastVisit = metadata.last_visit || ''; row.dataset.potential = metadata.potential ? '1' : '0';
         const input = document.createElement('input'); input.type = 'hidden'; input.name = 'customers'; input.value = id;
         const line = document.createElement('div'); line.className = 'plan-customer-main crm-customer-row';
-        const avatar = document.createElement('span'); avatar.className = 'crm-avatar material-symbols-outlined'; avatar.textContent = 'person'; avatar.setAttribute('aria-hidden', 'true');
+        const avatar = document.createElement('span'); avatar.className = 'crm-avatar material-symbols-outlined'; avatar.textContent = 'schedule'; avatar.setAttribute('role', 'img'); avatar.setAttribute('aria-label', 'در انتظار');
         const label = document.createElement('strong'); label.textContent = name; label.className = 'd-block';
         const identity = document.createElement('span'); identity.className = 'crm-customer-identity flex-grow-1 min-width-0'; identity.append(label);
         if (metadata.potential) {const badge = document.createElement('span'); badge.className = 'crm-prospect-badge'; badge.textContent = 'بالقوه'; label.append(' ', badge);}
         const fa = value => String(value).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
-        if (metadata.mobile) {const phone = document.createElement('span'); phone.className = 'crm-customer-phone'; phone.textContent = fa(metadata.mobile); identity.append(phone);}
         const tags = document.createElement('span'); tags.className = 'crm-customer-tags';
         for (const [value, cls, prefix] of [[metadata.area, 'crm-area-tag', ''], [metadata.last_visit, 'crm-visit-tag', 'آخرین بازدید ']]) {
-            if (!value) continue; const tag = document.createElement('span'); tag.className = cls; tag.textContent = prefix + fa(value); tags.append(tag);
+            if (!value) continue; const tag = document.createElement('span'); tag.className = cls; tag.textContent = prefix + fa(value); if (cls === 'crm-area-tag') label.append(' ', tag); else tags.append(tag);
         }
         identity.append(tags);
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-sm btn-outline-danger plan-remove'; const trash = document.createElement('span'); trash.className = 'material-symbols-outlined'; trash.textContent = 'delete'; trash.setAttribute('aria-hidden', 'true'); remove.append(trash); remove.setAttribute('aria-label','حذف ' + name);
@@ -118,7 +117,8 @@
     }));
     const dialog = document.getElementById('plan-date-dialog');
     document.querySelectorAll('.plan-replan').forEach(button => button.addEventListener('click', () => {
-        document.getElementById('replan-id').value = button.dataset.plan;
+        document.getElementById('replan-id').value = button.dataset.plan || '';
+        document.getElementById('replan-customer').value = button.dataset.customer || '';
         document.getElementById('replan-name').textContent = button.dataset.name;
         document.getElementById('due-date').value = ''; dialog.showModal();
     }));

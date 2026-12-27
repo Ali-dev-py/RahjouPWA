@@ -1752,3 +1752,17 @@ textarea {
 .crm-chat-bottom > [data-message-error] { grid-column:1 / -1; grid-row:3; margin:0; }
 .crm-chat-bottom .crm-chat-action { color:#77817e; }
 .crm-chat-bottom .crm-chat-action:hover { color:#48524f; }
+
+/* Day-page-only customer presentation. */
+.planning-day-page .day-customer-card { background:#f0f7f3; border:0; border-inline-start:0 !important; }
+.planning-day-page .day-customer-card[data-potential="1"] { background:#fff7e7; }
+.planning-day-page .day-customer-card .crm-customer-row { background:transparent; }
+.planning-day-page .crm-prospect-badge { font-size:.58rem; padding:.12rem .35rem; }
+.planning-day-page .crm-customer-phone { display:none; }
+.planning-day-page [data-day-card][hidden] { display:none !important; }
+.day-filters { display:grid; gap:.55rem; }
+.day-filter-group { display:flex; flex-wrap:wrap; gap:.45rem; }
+.day-filter-group button { display:inline-flex; align-items:center; gap:.35rem; padding:.6rem .75rem; border:1px solid #dde6e0; border-radius:.7rem; color:#53665b; background:#fff; font:inherit; font-size:.75rem; }
+.day-filter-group button .material-symbols-outlined { font-size:1.15rem; }
+.day-filter-group button[aria-pressed="true"] { background:#def1e5; border-color:#80b798; color:#225c3b; }
+.day-filter-group button:focus-visible { outline:2px solid #3c865b; outline-offset:2px; }
