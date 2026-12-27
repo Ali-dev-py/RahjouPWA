@@ -30,6 +30,6 @@
         </span>
     {% endif %}
     {% if sale_request.can_convert %}
-    <button type="button" class="btn btn-sm btn-outline-success rounded-pill position-relative z-2 js-convert-sr" data-url="{% url 'core:sale_request_convert' pk=sale_request.id %}">تبدیل به پیش فاکتور</button>
+    <button type="button" class="btn btn-sm btn-success rounded-pill position-relative z-2 sale-request-convert-action js-convert-sr" data-url="{% url 'core:sale_request_convert' pk=sale_request.id %}">تبدیل به پیش فاکتور</button>
     {% endif %}
 </div>
