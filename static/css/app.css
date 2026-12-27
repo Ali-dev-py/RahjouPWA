@@ -1696,7 +1696,6 @@ textarea {
 @media(prefers-reduced-motion:reduce) { .plan-area-option { transition:none; } }
 
 /* Sale conversion follows the sale-request editor without affecting other modals. */
-.sale-request-convert-action { font-size:.68rem; line-height:1.5; padding:.25rem .65rem; }
 #convertSaleRequestModal .modal-content { border:0; overflow:hidden; }
 #convertSaleRequestModal .modal-header,
 #convertSaleRequestModal .modal-footer { border-color:#edf0f3; padding:1rem 1.25rem; }
@@ -1712,3 +1711,19 @@ textarea {
     #convertSaleRequestModal .modal-header,
     #convertSaleRequestModal .modal-footer { padding:.85rem; }
 }
+
+/* Compact note metadata/actions and a legible annotation symbol. */
+.crm-note-quote { display:inline-flex; align-items:center; justify-content:center; width:2.15rem; height:2.15rem; border-radius:.7rem; background:#f7eac0; color:#a18230; flex-shrink:0; }
+.crm-note-action { display:inline-flex; align-items:center; justify-content:center; width:2rem; height:2rem; padding:.25rem; border:0; border-radius:.5rem; background:transparent; cursor:pointer; list-style:none; }
+.crm-note-action::-webkit-details-marker { display:none; }
+.crm-note-action::marker { content:''; }
+.crm-note-action .material-symbols-outlined { font-size:1.15rem; }
+.crm-note-action:hover { background:rgb(147 123 67 / 9%); }
+.crm-note-action:focus-visible { outline:2px solid #a18230; outline-offset:2px; }
+.crm-note-creator { font-weight:600; overflow-wrap:anywhere; }
+.crm-day-note footer { flex-wrap:wrap; gap:.4rem; }
+.plan-day-label { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.35rem .5rem; }
+.plan-day-label bdi { font-size:.75rem; font-weight:500; }
+
+.crm-note-actions { display:flex; align-items:flex-start; gap:.25rem; flex-wrap:wrap; }
+.crm-note-edit[open] { flex-basis:100%; }
