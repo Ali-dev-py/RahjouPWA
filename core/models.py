@@ -1432,19 +1432,6 @@ class Visitplans(models.Model):
         db_table = 'VisitPlans'
 
 
-class Visitnotes(models.Model):
-    noteid = models.IntegerField(db_column='NoteID', editable=False)
-    note = models.CharField(db_column='Note', max_length=500, db_collation='Arabic_CI_AS')
-    notetime = models.CharField(db_column='NoteTime', max_length=20, db_collation='Arabic_CI_AS')
-    notedate = models.CharField(db_column='NoteDate', max_length=12, db_collation='Arabic_CI_AS')
-    gnoteid = models.CharField(db_column='GNoteID', primary_key=True, max_length=36)
-    gcreatorid = models.CharField(db_column='GCreatorID', max_length=36)
-
-    class Meta:
-        managed = False
-        db_table = 'VisitNotes'
-
-
 class Visitmessages(models.Model):
     messageid = models.IntegerField(db_column='MessageID', editable=False)
     messagetype = models.CharField(db_column='MessageType', max_length=30, db_collation='Arabic_CI_AS')
@@ -1460,3 +1447,17 @@ class Visitmessages(models.Model):
     class Meta:
         managed = False
         db_table = 'VisitMessages'
+
+
+class Visitnotes(models.Model):
+    noteid = models.BigAutoField(db_column='NoteID')
+    note = models.CharField(db_column='Note', max_length=500, db_collation='Arabic_CI_AS')
+    notetime = models.CharField(db_column='NoteTime', max_length=20, db_collation='Arabic_CI_AS')
+    notedate = models.CharField(db_column='NoteDate', max_length=12, db_collation='Arabic_CI_AS')
+    gnoteid = models.CharField(db_column='GNoteID', primary_key=True, max_length=36)
+    gcreatorid = models.CharField(db_column='GCreatorID', max_length=36)
+    gvisitorid = models.CharField(db_column='GVisitorID', max_length=36)
+
+    class Meta:
+        managed = False
+        db_table = 'VisitNotes'
