@@ -1450,7 +1450,7 @@ class Visitmessages(models.Model):
 
 
 class Visitnotes(models.Model):
-    noteid = models.BigAutoField(db_column='NoteID')
+    noteid = models.BigIntegerField(db_column='NoteID', editable=False)
     note = models.CharField(db_column='Note', max_length=500, db_collation='Arabic_CI_AS')
     notetime = models.CharField(db_column='NoteTime', max_length=20, db_collation='Arabic_CI_AS')
     notedate = models.CharField(db_column='NoteDate', max_length=12, db_collation='Arabic_CI_AS')

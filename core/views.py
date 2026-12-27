@@ -5695,7 +5695,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             next_date=date_key(next_month if period == 'month' else start+timedelta(days=7)),
             is_past=day < today(), is_friday=day.weekday() == 6,
             week=week, day_mode=day_mode, cards=cards, editable=editable,
-            day_notes=Visitnotes.objects.using('plus').filter(notedate=date_key(day)).order_by('notetime','noteid') if day_mode else [],
+            day_notes=Visitnotes.objects.using('plus').filter(notedate=date_key(day), gvisitorid__in=variants([visitor.gvisitorid])).order_by('notetime','noteid') if day_mode else [],
             unplanned_customers=unplanned_customers, has_plan=has_plan, can_edit=can_edit, view_url=view_url, edit_url=view_url+'&edit=1',
             min_replan_gregorian=max(today(), day+timedelta(days=1)).togregorian().isoformat(),
             prev_week=date_key(start-timedelta(days=7)), next_week=date_key(start+timedelta(days=7)),
@@ -5858,14 +5858,31 @@ class CRMDayNoteView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             date = date_key(parse_date(request.POST.get('date')))
         except ValidationError as exc:
             return HttpResponse(exc.messages[0], status=400)
+        visitor = get_object_or_404(ViewAllvisitors.objects.using('plus'),
+            gvisitorid__iexact=request.POST.get('visitor', ''))
+        action = request.POST.get('action', 'create')
         note = request.POST.get('note', '').strip()
-        if not note or len(note) > 500:
+        if action not in ('create', 'edit', 'delete'):
+            return HttpResponse('عملیات نامعتبر است.', status=400)
+        if action != 'delete' and (not note or len(note) > 500):
             return HttpResponse('یادداشت باید بین ۱ تا ۵۰۰ نویسه باشد.', status=400)
-        insert_counter(Visitnotes, 'noteid', dict(gnoteid=str(uuid.uuid4()).upper(), gcreatorid=creator,
-            note=note, notedate=date, notetime=stamp()[1]))
+        if action == 'create':
+            insert_counter(Visitnotes, 'noteid', dict(gnoteid=str(uuid.uuid4()).upper(), gcreatorid=creator,
+                gvisitorid=visitor.gvisitorid, note=note, notedate=date, notetime=stamp()[1]))
+        else:
+            with transaction.atomic(using='plus'):
+                existing = get_object_or_404(Visitnotes.objects.using('plus').select_for_update(),
+                    gnoteid__iexact=request.POST.get('note_id', ''), notedate=date,
+                    gvisitorid__in=variants([visitor.gvisitorid]))
+                if action == 'delete':
+                    existing.delete(using='plus')
+                else:
+                    existing.note = note
+                    existing.save(using='plus', update_fields=['note'])
         from urllib.parse import urlencode
         return redirect(reverse('core:crm_planning_day') + '?' + urlencode(dict(date=date,
-            visitor=request.POST.get('visitor',''), period=request.POST.get('period','week'))))
+            visitor=visitor.gvisitorid, period=request.POST.get('period','week'))))
+
 
 
 class CRMSummaryEditView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
@@ -5939,3 +5956,29 @@ class CRMMessageAudioView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCu
         response['Cache-Control'] = 'private, no-store'
         response['X-Content-Type-Options'] = 'nosniff'
         return response
+
+
+class CRMMessageManageView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, CRMCustomerAccessMixin, View):
+    def post(self, request, pk, messageid):
+        from .crm_chat import manager_id
+        from .crm import remove_audio
+        manager_id(request)
+        customer = self.crm_customer(pk)
+        action = request.POST.get('action')
+        if action not in ('edit', 'delete'):
+            return JsonResponse({'error': 'عملیات نامعتبر است.'}, status=400)
+        with transaction.atomic(using='plus'):
+            message = get_object_or_404(Visitmessages.objects.using('plus').select_for_update(),
+                gmessageid__iexact=str(messageid), gcustomerid__in=variants([customer.gcustomerid]))
+            if action == 'edit':
+                text = request.POST.get('text', '').strip()
+                if message.messagetype != 'TEXT' or not text or len(text) > 1000:
+                    return JsonResponse({'error': 'فقط متن بین ۱ تا ۱۰۰۰ نویسه قابل ویرایش است.'}, status=400)
+                message.messagetext = text
+                message.save(using='plus', update_fields=['messagetext'])
+            else:
+                path = message.audiopath if message.messagetype == 'AUDIO' else None
+                message.delete(using='plus')
+                if path:
+                    transaction.on_commit(lambda: remove_audio(path), using='plus', robust=True)
+        return JsonResponse({'ok': True})
