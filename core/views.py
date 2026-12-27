@@ -5672,7 +5672,7 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             unplanned_customers.sort(key=lambda c: _name_key(c.custname))
         decorate_customers(unplanned_customers)
         has_plan = bool(day_plans)
-        can_edit = day_mode and not readonly and day >= today() and day.weekday() != 6 and visitor is not None
+        can_edit = day_mode and not readonly and day >= today() and visitor is not None
         editable = can_edit and (not has_plan or request.GET.get('edit') == '1')
         candidates = self.customers().none()
         query = request.GET.get('q', '').strip()[:100]
@@ -5727,8 +5727,8 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                         gcustomerid__in=variants([customer_id])).exclude(audiopath__isnull=True).exclude(audiopath='').exists()):
                         raise ValidationError('برنامه یا بازدید خارج از برنامه مورد نظر یافت نشد.')
                     target = parse_date(request.POST.get('target'))
-                    if target <= day or target < today() or target.weekday() == 6:
-                        raise ValidationError('تاریخ جدید باید پس از بازدید قبلی، از امروز به بعد و غیرجمعه باشد.')
+                    if target <= day or target < today():
+                        raise ValidationError('تاریخ جدید باید پس از بازدید قبلی، از امروز به بعد باشد.')
                     if not self.customers().filter(gcustomerid__in=variants([customer_id])).exists():
                         raise ValidationError('مشتری فعال نیست.')
                     if not Visitplans.objects.using('plus').filter(gvisitorid__in=variants([visitor.gvisitorid]),
@@ -5736,8 +5736,8 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                         insert_plan(visitor.gvisitorid, customer_id, creator, date_key(target))
                     day = target
                 else:
-                    if day < today() or day.weekday() == 6:
-                        raise ValidationError('ویرایش برنامه گذشته یا جمعه مجاز نیست.')
+                    if day < today():
+                        raise ValidationError('ویرایش برنامه گذشته مجاز نیست.')
                     action = request.POST.get('action', 'create')
                     if action not in ('create', 'update'):
                         raise ValidationError('عملیات برنامه معتبر نیست.')
@@ -5769,8 +5769,19 @@ class CRMPlanningView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                     for key in ids - old:
                         insert_plan(visitor.gvisitorid, chosen[key], creator, date_key(day))
             messages.success(request, 'برنامه ذخیره شد.')
-            return redirect(self.day_url(visitor, date_key(day), 'month' if request.POST.get('period') == 'month' else 'week') + '&saved=1')
+            url = self.day_url(visitor, date_key(day), 'month' if request.POST.get('period') == 'month' else 'week') + '&saved=1'
+            if request.POST.get('action') == 'replan' and 'application/json' in request.headers.get('Accept', ''):
+                return JsonResponse({'ok': True, 'url': url})
+            return redirect(url)
         except ValidationError as exc:
+            if request.POST.get('action') == 'replan':
+                if 'application/json' in request.headers.get('Accept', ''):
+                    return JsonResponse({'error': exc.messages[0]}, status=400)
+                messages.error(request, exc.messages[0])
+                from urllib.parse import urlencode
+                return redirect(reverse('core:crm_planning_day') + '?' + urlencode({
+                    'visitor': request.POST.get('visitor', ''), 'date': request.POST.get('date', ''),
+                    'period': 'month' if request.POST.get('period') == 'month' else 'week'}))
             return HttpResponse(exc.messages[0], status=400)
 
 
