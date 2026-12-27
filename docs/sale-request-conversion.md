@@ -23,3 +23,9 @@ Validation and persistence failures roll back all writes, including approval met
 Temporary SQLite checks passed: Django system/templates, no writes on draft retrieval/cancellation, complete conversion and configured defaults, original prices versus added-product catalog prices, visitor association/removal, sequential numbers, repeat rejection, rollback after forced detail failure, stale draft rejection, and visitor-role denial. Temporary jsdom checks passed confirmation cancellation, draft display, read-only customer/prices, replacement-product pricing, POST without client prices, validation recovery and dismiss cleanup. JavaScript syntax and diff checks passed. No persistent test modules were added.
 
 Deployment verification is still required against the actual SQL Server schema/triggers, concurrent submissions and external desktop writers, accounting number conventions, and real-browser/mobile modal layout. No live accounting data was written during validation.
+
+### Persian display and totals
+
+The modal displays request numbers/dates, catalog labels, unit prices and editable numeric fields with Persian digits. Numeric fields accept Persian/Arabic/Latin digits (including decimal quantities); the submitted payload normalizes quantities and amounts to the server's ASCII decimal format. Prices remain server-controlled. The modal shows the original request total and a live draft pre-factor total (quantity × unit price − discount + other cost), recalculated on edits, product changes and row removal. Display arithmetic uses fixed-point BigInt to avoid floating-point money errors and rounds final totals to integer rials. These displayed totals do not change accounting persistence rules.
+
+Temporary DOM checks passed Persian display/input, fractional quantity edits, normalized payloads, original/live totals and row-removal recalculation. Django system and relevant template checks passed. Real browser/mobile visual checks remain pending.

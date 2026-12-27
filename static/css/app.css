@@ -1727,3 +1727,16 @@ textarea {
 
 .crm-note-actions { display:flex; align-items:flex-start; gap:.25rem; flex-wrap:wrap; }
 .crm-note-edit[open] { flex-basis:100%; }
+
+/* Explicit physical chat sides, independent of page RTL and report authorship. */
+.crm-chat-message--report { align-self:flex-end; margin-left:auto; margin-right:0; background:#e1f4eb; border-radius:1rem 1rem .2rem 1rem; }
+.crm-chat-message--management { align-self:flex-start; margin-right:auto; margin-left:0; border-radius:1rem 1rem 1rem .2rem; }
+.crm-chat-management .crm-chat-message--report { align-self:flex-start; margin-right:auto; margin-left:0; border-radius:1rem 1rem 1rem .2rem; }
+.crm-chat-management .crm-chat-message--management { align-self:flex-end; margin-left:auto; margin-right:0; border-radius:1rem 1rem .2rem 1rem; }
+.crm-chat-action { display:inline-flex; align-items:center; justify-content:center; width:1.8rem; height:1.8rem; border:0; border-radius:.4rem; background:transparent; padding:.2rem; cursor:pointer; list-style:none; }
+.crm-chat-action::-webkit-details-marker { display:none; }
+.crm-chat-action::marker { content:''; }
+.crm-chat-action .material-symbols-outlined { font-size:1.05rem; }
+.crm-chat-action:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.crm-chat-action:hover { background:rgb(0 0 0 / 5%); }
+.page-planning .crm-heading { border:0; background:transparent; box-shadow:none; padding-inline:0; }

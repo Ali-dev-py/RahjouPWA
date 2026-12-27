@@ -164,3 +164,7 @@ All nonvisitors (not only the sender) can edit management TEXT messages and dele
 Day pages save vertical scroll position in sessionStorage per visitor/date and restore it after reload/navigation or note/plan form submission. Native back-forward cache restoration is left intact. Storage failures are nonfatal, and explicit fragment navigation is respected.
 
 Temporary SQLite checks passed: Django system/template checks, visitor-scoped note persistence, cross-author editing/deletion, cross-visitor/customer isolation, validation, role denial, text-versus-voice rules, and post-commit audio cleanup/rollback safety. Temporary JavaScript checks passed syntax and scroll restoration/isolation/back-cache handling. Real SQL Server schema and browser/mobile verification remain deployment checks. No persistent test modules were added.
+
+### Chat and prospect action presentation
+
+Customer chat places all report summaries on the physical right and management messages on the left for visitors; nonvisitors see the reverse. This grouping is based on record type and role, not the individual report author. Existing summary-edit and message-edit/delete actions use compact labeled icons. The planning heading no longer has a surrounding colored box. Prospect Edit actions now include a person-plus link to the existing confirmed promotion form; promotion still reuses the customer GUID and preserves visit/history associations and existing account-creation rules.
