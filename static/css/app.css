@@ -1740,3 +1740,15 @@ textarea {
 .crm-chat-action:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 .crm-chat-action:hover { background:rgb(0 0 0 / 5%); }
 .page-planning .crm-heading { border:0; background:transparent; box-shadow:none; padding-inline:0; }
+
+/* Footer actions share the timestamp row, at the opposite edge. */
+.crm-chat-bottom { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; column-gap:.2rem; margin-top:.4rem; }
+.crm-chat-bottom > .crm-chat-meta { grid-column:1; grid-row:1; margin:0; text-align:start; min-width:0; }
+.crm-chat-bottom > details { display:contents; }
+.crm-chat-bottom > details > summary { grid-column:2; grid-row:1; }
+.crm-chat-bottom > details > form { grid-column:1 / -1; grid-row:2; }
+.crm-chat-bottom > details:not([open]) > form { display:none; }
+.crm-chat-bottom > form[data-delete-message] { grid-column:3; grid-row:1; margin:0; }
+.crm-chat-bottom > [data-message-error] { grid-column:1 / -1; grid-row:3; margin:0; }
+.crm-chat-bottom .crm-chat-action { color:#77817e; }
+.crm-chat-bottom .crm-chat-action:hover { color:#48524f; }
