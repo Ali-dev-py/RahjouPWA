@@ -1,1 +1,2 @@
-<a class="crm-prospect-edit" href="{% url 'core:crm_prospect_edit' pk=customer.gcustomerid %}" aria-label="ویرایش {{ customer.custname }}"><span class="material-symbols-outlined" aria-hidden="true">edit</span></a>
+<span class="d-inline-flex align-items-center gap-1 position-relative z-2"><a class="crm-prospect-edit" href="{% url 'core:crm_prospect_edit' pk=customer.gcustomerid %}" aria-label="ویرایش {{ customer.custname }}"><span class="material-symbols-outlined" aria-hidden="true">edit</span></a>
+<a class="crm-prospect-edit text-success" href="{% url 'core:crm_promote' pk=customer.gcustomerid %}" title="تبدیل به مشتری واقعی" aria-label="تبدیل {{ customer.custname }} به مشتری واقعی"><span class="material-symbols-outlined" aria-hidden="true">person_add</span></a></span>
