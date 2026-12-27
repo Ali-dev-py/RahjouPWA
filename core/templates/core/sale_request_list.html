@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize static %}
 {% load i18n_extras %}
 
 {% block filter_page %}1{% endblock %}
@@ -138,6 +138,8 @@
     </div>
 </div>
 
+{% include "partials/_sale_request_convert_modal.html" %}
+<script src="{% static 'js/sale-conversion.js' %}?v=1" defer></script>
 <!-- Floating Action Button: Add New Sale Request -->
 {% include "partials/_sale_request_fab.html" %}
 

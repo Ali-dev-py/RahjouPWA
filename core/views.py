@@ -2683,6 +2683,7 @@ class SaleRequestListView(PlusLoginRequiredMixin, TemplateView):
                     "status_code": sr.salerequeststatuscode,
                     "status_name": status_name,
                     "can_modify": can_modify,
+                    "can_convert": sr.salerequeststatuscode in (1, 2, 3) and not is_visitor(self.request.plus_user),
                     "can_view_shortages": can_view_shortages,
                     "chip_class": style["chip_class"],
                     "dot_class": style["dot_class"],

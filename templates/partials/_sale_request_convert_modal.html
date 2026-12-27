@@ -1,0 +1,21 @@
+<div class="modal fade" id="convertSaleRequestModal" tabindex="-1" aria-labelledby="convertSrTitle" aria-hidden="true">
+ <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content rounded-4">
+  <div class="modal-header"><h2 class="modal-title h6" id="convertSrTitle">تبدیل به پیش فاکتور</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button></div>
+  <div class="modal-body"><p id="convert-sr-error" class="text-danger small" role="alert"></p>
+   <form id="convert-sr-form">{% csrf_token %}
+    <p id="convert-sr-source" class="small text-secondary"></p>
+    <label class="form-label" for="convert-sr-customer">مشتری</label><input id="convert-sr-customer" class="form-control mb-3" readonly>
+    <div class="row g-3 mb-3">
+     <div class="col-md-4"><label for="convert-sr-branch" class="form-label">شعبه</label><select id="convert-sr-branch" class="form-select" required></select></div>
+     <div class="col-md-4"><label for="convert-sr-inventory" class="form-label">انبار</label><select id="convert-sr-inventory" class="form-select" required></select></div>
+     <div class="col-md-4"><label for="convert-sr-visitor" class="form-label">ویزیتور (اختیاری)</label><select id="convert-sr-visitor" class="form-select"></select></div>
+    </div>
+    <label for="convert-sr-description" class="form-label">توضیحات</label><textarea id="convert-sr-description" class="form-control mb-3" rows="2" maxlength="500"></textarea>
+    <div id="convert-sr-items" class="d-grid gap-3"></div>
+    <button type="button" id="convert-sr-add" class="btn btn-outline-success btn-sm mt-3">افزودن کالا</button>
+    <p class="small text-secondary mt-3 mb-0">مشتری و فی واحد قابل تغییر نیستند. تا ثبت نهایی، تغییری در درخواست فروش ذخیره نمی‌شود.</p>
+   </form>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">انصراف</button><button type="submit" form="convert-sr-form" id="convert-sr-submit" class="btn btn-success">ثبت پیش فاکتور</button></div>
+ </div></div>
+</div>

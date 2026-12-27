@@ -1,0 +1,67 @@
+/* Draft-only modal: aborting or dismissing never mutates the source document. */
+document.addEventListener('DOMContentLoaded', () => {
+    const root = document.getElementById('convertSaleRequestModal');
+    if (!root) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(root);
+    const el = name => document.getElementById('convert-sr-' + name);
+    let draft = null, endpoint = '', busy = false, loading = false;
+    const norm = value => String(value || '').toLowerCase();
+    function choices(select, rows, id, label, value, optional=false) {
+        select.replaceChildren(new Option(optional ? 'بدون ویزیتور' : 'انتخاب کنید…', ''));
+        rows.forEach(row => select.add(new Option(row[label],row[id])));
+        const match = [...select.options].find(option => norm(option.value) === norm(value));
+        select.value = match ? match.value : '';
+    }
+    function addItem(item={}) {
+        const row = document.createElement('div'); row.className = 'border rounded-3 p-3';
+        row.innerHTML = '<label class="d-block small">کالا<select class="form-select mb-2" data-product required></select></label><div class="row g-2"><label class="col-6 small">تعداد<input class="form-control" data-quantity type="number" min="0.00000001" max="999999999999.99999999" step="0.00000001" required></label><label class="col-6 small">فی واحد (ریال)<input class="form-control" data-price readonly></label></div><div class="row g-2 mt-1"><label class="col-6 small">تخفیف (ریال)<input class="form-control" data-discount type="number" min="0" step="1" required></label><label class="col-6 small">هزینه دیگر (ریال)<input class="form-control" data-othercost type="number" min="0" step="1" required></label></div><label class="d-block small mt-2">توضیحات ردیف<input class="form-control" data-description maxlength="500"></label><button type="button" class="btn btn-outline-danger btn-sm mt-2" data-remove>حذف کالا</button>';
+        const product = row.querySelector('[data-product]');
+        choices(product, draft.products, 'id','name',item.id);
+        row.querySelector('[data-quantity]').value = item.quantity || '1';
+        row.querySelector('[data-description]').value = item.description || '';
+        ['discount','othercost'].forEach(field => row.querySelector('[data-'+field+']').value = item[field] || '0');
+        const updatePrice = () => {
+            const original = draft.items.find(i => norm(i.id) === norm(product.value));
+            const selected = draft.products.find(p => norm(p.id) === norm(product.value));
+            row.querySelector('[data-price]').value = original ? original.price : (selected ? selected.price : '');
+        };
+        product.addEventListener('change',updatePrice); updatePrice();
+        row.querySelector('[data-remove]').addEventListener('click',()=>row.remove());
+        el('items').append(row);
+    }
+    document.querySelectorAll('.js-convert-sr').forEach(button => button.addEventListener('click', async () => {
+        if (loading || busy || !window.confirm('آیا از تبدیل این درخواست فروش به پیش فاکتور اطمینان دارید؟')) return;
+        loading = true; button.disabled = true;
+        try {
+            const response = await fetch(button.dataset.url, {headers:{Accept:'application/json'},cache:'no-store'});
+            if (response.redirected) throw new Error('نشست منقضی شده است؛ دوباره وارد شوید.');
+            const data = await response.json(); if (!response.ok) throw new Error(data.error || 'خطا در دریافت درخواست');
+            draft = data; endpoint = button.dataset.url; el('error').textContent = '';
+            el('source').textContent = `درخواست ${data.number} — ${data.date}`;
+            el('customer').value = data.customer;
+            choices(el('branch'),data.branches,'gbranchid','branchname',data.branch);
+            choices(el('inventory'),data.inventories,'ginvid','invname',data.inventory);
+            choices(el('visitor'),data.visitors,'id','name',data.visitor,true);
+            el('description').value = data.descriptions; el('items').replaceChildren();
+            data.items.forEach(addItem); modal.show();
+        } catch (error) { window.alert(error.message || 'خطا در دریافت اطلاعات'); }
+        finally { loading = false; button.disabled = false; }
+    }));
+    el('add').addEventListener('click',()=>{if(draft && !busy) addItem();});
+    root.addEventListener('hide.bs.modal',event=>{if(busy) event.preventDefault();});
+    root.addEventListener('hidden.bs.modal',()=>{draft=null; endpoint=''; el('items').replaceChildren();});
+    el('form').addEventListener('submit',async event=>{
+        event.preventDefault(); if(busy || !draft) return;
+        const items = [...el('items').children].map(row=>({id:row.querySelector('[data-product]').value,quantity:row.querySelector('[data-quantity]').value,description:row.querySelector('[data-description]').value,discount:row.querySelector('[data-discount]').value,othercost:row.querySelector('[data-othercost]').value}));
+        if(!items.length) {el('error').textContent='حداقل یک کالا لازم است.';return;}
+        busy = true; el('error').textContent='';
+        root.querySelectorAll('button,input,select,textarea').forEach(control=>control.disabled=true);
+        try {
+            const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':el('form').querySelector('[name=csrfmiddlewaretoken]').value},body:JSON.stringify({token:draft.token,branch:el('branch').value,inventory:el('inventory').value,visitor:el('visitor').value,descriptions:el('description').value,items})});
+            if(response.redirected) throw new Error('نشست منقضی شده است؛ دوباره وارد شوید.');
+            const result = await response.json(); if(!response.ok) throw new Error(result.error || 'خطا در ثبت پیش فاکتور');
+            window.location.reload();
+        } catch(error) {el('error').textContent=(error.message || 'خطای ارتباط') + ' در صورت قطع ارتباط، پیش از تلاش مجدد فهرست را بررسی کنید.';}
+        finally {busy=false;root.querySelectorAll('button,input,select,textarea').forEach(control=>control.disabled=false);}
+    });
+});

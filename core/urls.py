@@ -2,12 +2,14 @@ from django.urls import path, register_converter
 from .converters import InventoryUUIDConverter
 
 from .views import *
+from .sale_conversion import SaleRequestConvertView
 
 register_converter(InventoryUUIDConverter, "inventory_uuid")
 
 app_name = "core"
 
 urlpatterns = [
+    path("sale-requests/<inventory_uuid:pk>/convert/", SaleRequestConvertView.as_view(), name="sale_request_convert"),
     path("crm/planning/notes/", CRMDayNoteView.as_view(), name="crm_day_note"),
     path("crm/customers/<inventory_uuid:pk>/messages/", CRMMessageCreateView.as_view(), name="crm_message_create"),
     path("crm/customers/<inventory_uuid:pk>/messages/<inventory_uuid:messageid>/audio/", CRMMessageAudioView.as_view(), name="crm_message_audio"),
