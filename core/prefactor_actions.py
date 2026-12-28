@@ -75,13 +75,17 @@ class PreFactorActionView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View)
         user = manager_id(request)
         action = request.POST.get('action')
         try:
-            if action == 'approve':
+            if action in ('approve', 'disapprove'):
                 with transaction.atomic(using='plus'):
                     master = self.master(pk, lock=True)
-                    check_source(master, 1)
-                    date, time = stamp()
-                    master.prefactorstatuscode = 2
-                    master.gokby = user; master.okdate = date; master.oktime = time
+                    check_source(master, 1 if action == 'approve' else 2)
+                    if action == 'approve':
+                        date, time = stamp()
+                        master.prefactorstatuscode = 2
+                        master.gokby = user; master.okdate = date; master.oktime = time
+                    else:
+                        master.prefactorstatuscode = 1
+                        master.gokby = None; master.okdate = None; master.oktime = None
                     master.save(using='plus', update_fields=['prefactorstatuscode', 'gokby', 'okdate', 'oktime'])
                 return JsonResponse({'ok': True})
             if action != 'stock':
