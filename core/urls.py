@@ -3,12 +3,14 @@ from .converters import InventoryUUIDConverter
 
 from .views import *
 from .sale_conversion import SaleRequestConvertView
+from .prefactor_actions import PreFactorActionView
 
 register_converter(InventoryUUIDConverter, "inventory_uuid")
 
 app_name = "core"
 
 urlpatterns = [
+    path("pre-factors/<inventory_uuid:pk>/action/", PreFactorActionView.as_view(), name="pre_factor_action"),
     path("crm/customers/<inventory_uuid:pk>/messages/<inventory_uuid:messageid>/manage/", CRMMessageManageView.as_view(), name="crm_message_manage"),
     path("sale-requests/<inventory_uuid:pk>/convert/", SaleRequestConvertView.as_view(), name="sale_request_convert"),
     path("crm/planning/notes/", CRMDayNoteView.as_view(), name="crm_day_note"),

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize static %}
 {% load i18n_extras %}
 
 {% block filter_page %}1{% endblock %}
@@ -70,6 +70,9 @@
                     <div class="card-body p-3">
                         {% url 'core:pre_factor_pdf' pk=pre_factor.id as print_url %}
                         {% include "partials/_document_card_body.html" with document=pre_factor document_label="پیش‌فاکتور" document_url=document_url document_print_url=print_url amount=pre_factor.total_amount %}
+                        {% if pre_factor.can_approve or pre_factor.can_stock %}<div class="document-summary-actions d-flex gap-2 mt-3 position-relative z-2">
+                        {% if pre_factor.can_approve %}<button type="button" class="sale-request-card__download border-0 text-success js-prefactor-approve" data-url="{% url 'core:pre_factor_action' pk=pre_factor.id %}" title="تأیید پیش فاکتور" aria-label="تأیید پیش فاکتور {{ pre_factor.number }}"><span class="material-symbols-outlined fs-5" aria-hidden="true">check_circle</span></button>{% else %}<button type="button" class="sale-request-card__download border-0 text-success js-prefactor-stock" data-url="{% url 'core:pre_factor_action' pk=pre_factor.id %}" title="تبدیل به حواله انبار" aria-label="تبدیل پیش فاکتور {{ pre_factor.number }} به حواله انبار"><span class="material-symbols-outlined fs-5" aria-hidden="true">outbound</span><span class="small ms-1">تبدیل به حواله انبار</span></button>{% endif %}
+                        </div>{% endif %}
                     </div>
                 </article>
             {% empty %}
@@ -92,5 +95,7 @@
     </div>
 </main>
 
+{% include "partials/_prefactor_stock_modal.html" %}
+<script src="{% static 'js/prefactor-actions.js' %}?v=1" defer></script>
 {% include "partials/_bottom_nav.html" %}
 {% endblock %}
