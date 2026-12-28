@@ -36,7 +36,7 @@
                 <select class="form-select" name="visitor" id="report-visitor">
                     <option value="">همه ویزیتورها و تمام فاکتورها</option>
                     <option value="unassigned" {% if selected_report_visitor == 'unassigned' %}selected{% endif %}>بدون ویزیتور / نیازمند بررسی</option>
-                    {% for visitor in report_visitors %}<option value="{{ visitor.id }}" {% if selected_report_visitor == visitor.id %}selected{% endif %}>{{ visitor.name }} ({{ visitor.id|slice:':8' }})</option>{% endfor %}
+                    {% for visitor in report_visitors %}<option value="{{ visitor.id }}" {% if selected_report_visitor == visitor.id %}selected{% endif %}>{{ visitor.name }}</option>{% endfor %}
                 </select>
             </div>
             {% endif %}
@@ -47,7 +47,6 @@
         <div class="alert alert-danger" role="alert">{{ report_error }}</div>
     {% else %}
     <p class="small text-secondary mb-3">{{ start|persian_digits }} تا {{ end|persian_digits }} · {{ factor_count|persian_digits }} فاکتور</p>
-    <a class="btn btn-outline-success rounded-pill d-inline-flex align-items-center gap-2 mb-3" href="{% url 'core:income_report_pdf' %}?{{ report_query }}" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">download</span>دانلود PDF گزارش</a>
     <section class="income-summary mb-4" aria-label="خلاصه گزارش">
         <article class="income-total income-total--primary"><span class="small">پورسانت</span><strong>{{ report_total.income|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال</small></article>
         <article class="income-total"><span class="small text-secondary">فروش ناخالص</span><strong>{{ report_total.gross|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال</small></article>
@@ -70,7 +69,9 @@
     </section>
     {% endif %}
     <section aria-labelledby="factor-income-title">
-        <div class="d-flex align-items-center justify-content-between mb-3"><h2 class="h5 fw-bold mb-0" id="factor-income-title">ریز پورسانت فاکتورها</h2><span class="small text-secondary">جدیدترین ابتدا</span></div>
+        <div class="income-report-toolbar mb-3"><div><h2 class="h5 fw-bold mb-1" id="factor-income-title">ریز پورسانت فاکتورها</h2><span class="small text-secondary">جدیدترین ابتدا</span></div>
+            <a class="income-pdf-download" href="{% url 'core:income_report_pdf' %}?{{ report_query }}" target="_blank" rel="noopener" aria-label="دانلود PDF همه فاکتورهای گزارش انتخاب‌شده"><span class="income-pdf-download__icon material-symbols-outlined" aria-hidden="true">picture_as_pdf</span><span><strong>دانلود PDF گزارش</strong><small>تمام فاکتورهای این گزارش</small></span><span class="material-symbols-outlined income-pdf-download__arrow" aria-hidden="true">download</span></a>
+        </div>
         <div class="d-grid gap-3">
         {% for factor in report_page %}
         <article class="card activity-card document-summary border-0 position-relative income-factor">
