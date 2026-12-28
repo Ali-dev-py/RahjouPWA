@@ -372,6 +372,27 @@ class IncomeReportView(PlusLoginRequiredMixin, TemplateView):
         return context
 
 
+class IncomeReportPDFView(PlusLoginRequiredMixin, View):
+    def get(self, request):
+        from .income_report import report_period, build_report
+        try:
+            period, start, end = report_period(request.GET)
+            report = build_report(request.plus_user, start, end, request.GET.get('visitor', ''))
+            report.update(start=start, end=end, period=period)
+            selected = report['selected_report_visitor']
+            report['selection_name'] = ('پورسانت من' if report['is_visitor_report'] else
+                'بدون ویزیتور' if selected == 'unassigned' else
+                next((v['name'] for v in report['report_visitors'] if v['id'] == selected), 'همه ویزیتورها'))
+            response = render(request, 'core/income_report_pdf.html', report)
+        except ValueError as exc:
+            response = HttpResponse(str(exc), status=400)
+        except DatabaseError:
+            response = HttpResponse('دریافت گزارش ممکن نشد. لطفاً دوباره تلاش کنید.', status=503)
+        response['Cache-Control'] = 'private, no-store'
+        response['Vary'] = 'Cookie'
+        return response
+
+
 
 class CustomersView(PlusLoginRequiredMixin, TemplateView):
     template_name = "core/customers.html"
