@@ -1,0 +1,9 @@
+<div class="modal fade" id="factorCreateModal" tabindex="-1" aria-labelledby="factorCreateTitle" aria-hidden="true" data-url="{% url 'core:factor_create' %}"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content border-0 rounded-4">
+<div class="modal-header"><h2 class="h6 modal-title" id="factorCreateTitle">ثبت فاکتور فروش</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button></div>
+<div class="modal-body"><p class="small text-danger" data-factor-error role="alert"></p><form id="factor-create-form">{% csrf_token %}
+<div class="card border-0 rounded-4 p-3 mb-3"><label for="factor-days" class="form-label small">مهلت پرداخت (روز تا سررسید)</label><input id="factor-days" name="days" class="form-control mb-3" inputmode="numeric" pattern="[0-9۰-۹٠-٩]+" value="۰" required aria-describedby="factor-days-help"><p class="small text-secondary" id="factor-days-help">سررسید بر اساس تاریخ امروز و تعداد روز واردشده محاسبه می‌شود.</p>
+<label for="factor-order" class="form-label small">حواله انبار</label><select id="factor-order" class="form-select" required><option value="">انتخاب کنید…</option></select></div>
+<section data-factor-info hidden class="card border-0 rounded-4 p-3 mb-3"><p data-factor-customer class="fw-semibold small"></p><p data-factor-source class="small text-secondary"></p><p data-factor-description class="small mb-0"></p></section><div data-factor-items class="d-grid gap-2"></div>
+<div class="d-flex justify-content-between gap-2 bg-success-subtle rounded-3 p-3 mt-3"><span>جمع فاکتور (ریال)</span><strong data-factor-total aria-live="polite">—</strong></div>
+</form></div><div class="modal-footer"><button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">انصراف</button><button type="submit" form="factor-create-form" class="btn btn-success rounded-pill" data-factor-submit disabled>ثبت فاکتور</button></div>
+</div></div></div>
