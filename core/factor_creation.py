@@ -134,8 +134,18 @@ class FactorCreateView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
         user = manager_id(request)
         try:
             if not request.GET.get('order'):
+                orders = list(eligible_orders().order_by('-orderstockid'))
+                customer_ids = {}
+                for batch in guid_batches(order.gprefactorid for order in orders):
+                    customer_ids.update({guid(master.gprefactormasterid): master.gcustomerid for master in
+                        Prefactormaster.objects.using('plus').filter(gprefactormasterid__in=batch).only('gprefactormasterid', 'gcustomerid')})
+                names = {}
+                for batch in guid_batches(customer_ids.values()):
+                    names.update({guid(customer.gcustomerid): customer.custname for customer in
+                        Tblcustomer.objects.using('plus').filter(gcustomerid__in=batch).only('gcustomerid', 'custname')})
                 return JsonResponse({'orders': [{'id': order.gorderstockid, 'number': order.orderstockno,
-                    'date': order.orderstockdate} for order in eligible_orders().order_by('-orderstockid')]})
+                    'date': order.orderstockdate,
+                    'customer': names.get(guid(customer_ids.get(guid(order.gprefactorid)))) or 'مشتری نامشخص'} for order in orders]})
             order, master, rows, customer = source(request.GET['order'])
             products = {}
             for batch in guid_batches(row.gkalaid for row in rows):

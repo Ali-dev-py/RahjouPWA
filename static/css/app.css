@@ -1849,8 +1849,10 @@ textarea {
     :is(.page-sale-request-list,.page-pre-factor-list) .document-summary-actions .sale-request-card__download { transition:none; }
 }
 
-.factor-create-fab { background:#6650a5; color:#fff; display:flex; align-items:center; justify-content:center; border:0; }
-.factor-create-fab:hover,.factor-create-fab:focus-visible { background:#503c89; color:#fff; }
+.factor-create-fab { background:#ccebd8; color:#245e3e; display:flex; align-items:center; justify-content:center; border:0; }
+.factor-create-fab:hover,.factor-create-fab:focus-visible { background:#b6dfc6; color:#1d5034; }
 #factorCreateModal .modal-body { background:#f5f7fa; }
 .factor-create-item { border:1px solid #d6e6f7; background:#eef6ff; border-radius:.85rem; padding:.85rem; }
 .factor-create-item .form-control { max-width:14rem; }
+
+#factorCreateModal .factor-total-box:not([hidden]) { display:flex; }
