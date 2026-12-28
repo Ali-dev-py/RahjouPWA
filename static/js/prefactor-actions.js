@@ -14,10 +14,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!response.ok) throw new Error(result.error || 'عملیات انجام نشد.');
         return result;
     };
-    document.querySelectorAll('.js-prefactor-approve').forEach(button => button.addEventListener('click',async () => {
-        if (busy || !confirm('آیا تأیید این پیش فاکتور را تأیید می‌کنید؟')) return;
+    document.querySelectorAll('.js-prefactor-approve, .js-prefactor-disapprove').forEach(button => button.addEventListener('click',async () => {
+        const disapprove = button.classList.contains('js-prefactor-disapprove');
+        if (busy || !confirm(disapprove ? 'آیا از لغو تأیید این پیش فاکتور اطمینان دارید؟' : 'آیا از تأیید این پیش فاکتور اطمینان دارید؟')) return;
         busy = true; button.disabled = true;
-        try {await post(button.dataset.url,'approve'); location.reload();}
+        try {await post(button.dataset.url,disapprove ? 'disapprove' : 'approve'); location.reload();}
         catch(error) {alert(error.message || 'خطای ارتباط؛ پیش از تلاش مجدد فهرست را بررسی کنید.');}
         finally {busy = false; button.disabled = false;}
     }));

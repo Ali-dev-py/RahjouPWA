@@ -21,3 +21,7 @@ Sale-request conversion product cards now use pale-blue surfaces and Persian row
 ## Validation
 
 Temporary SQLite checks passed Django/templates, approval metadata, role enforcement, preview without writes, real existing inventory master/item/ledger posting, customer tafzil association, replay/stale-snapshot rejection, insufficient-stock rollback, and forced item-insert rollback. Existing inventory import status-4 criteria were verified unchanged. Temporary DOM checks passed approval confirmation, read-only preview, Persian row numbering, signed submission, error recovery/dismiss cleanup, and sale-request row renumbering. JavaScript syntax and diff checks passed. No persistent tests were added. Live SQL Server and real-device visual verification remain pending.
+
+### Revoke approval
+
+Status-1 approval uses a plain check icon; warehouse conversion uses `inventory_2`. Nonvisitors also see an undo action beside warehouse conversion for eligible status-2 pre-factors. After confirmation it locks/rechecks the master, returns status 2 to 1, and clears GOkBy/OkDate/OkTime. Linked warehouse orders, other statuses and visitor users are rejected. The existing snapshot validation rejects an already-open stock preview after approval is revoked. Temporary SQLite checks passed transitions, metadata clearing, invalid-state/linked-order rejection and visitor denial; Django/template, JavaScript syntax and diff checks passed.
