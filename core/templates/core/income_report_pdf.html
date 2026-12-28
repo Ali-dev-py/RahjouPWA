@@ -1,0 +1,25 @@
+{% load static humanize i18n_extras %}
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گزارش فروش و پورسانت</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+* { box-sizing:border-box; } body { margin:0; background:#f2f4f6; color:#202830; font-family:'Vazirmatn','Tahoma','B Nazanin',sans-serif; direction:rtl; }
+.export-toolbar { padding:1rem; text-align:center; font-size:.85rem; } button { font:inherit; padding:.5rem 1rem; cursor:pointer; }
+.report-page { width:794px; height:1123px; padding:38px; margin:16px auto; background:white; position:relative; font-size:11px; line-height:1.7; }
+.report-page h1 { font-size:18px; margin:0 0 6px; } .report-page p { margin:4px 0 12px; }
+table { width:100%; table-layout:fixed; border-collapse:collapse; } th,td { border:1px solid #d5dbe2; padding:7px 5px; vertical-align:top; text-align:center; overflow-wrap:anywhere; }
+th { background:#eef3f0; } td.customer { text-align:right; } .totals { font-weight:700; background:#f3f6f4; }
+.page-number { position:absolute; bottom:14px; inset-inline:38px; text-align:center; color:#68727c; font-size:10px; }
+@media print { @page { size:A4 portrait; margin:0; } body { background:white; } .export-toolbar { display:none; } .report-page { margin:0; break-after:page; } .report-page:last-child { break-after:auto; } }
+</style></head><body>
+<div class="export-toolbar"><p data-export-status role="status">در حال آماده‌سازی PDF…</p><button type="button" data-export-download>دانلود PDF</button></div>
+<div id="income-report-export" data-filename="sales-commission-report.pdf">
+<section class="report-page"><header><h1>گزارش فروش و پورسانت</h1><p>{{ selection_name }} · {{ start|persian_digits }} تا {{ end|persian_digits }} · {{ factor_count|persian_digits }} فاکتور · مبالغ به ریال</p></header>
+<table><colgroup><col style="width:13%"><col style="width:14%"><col style="width:25%"><col style="width:18%"><col style="width:15%"><col style="width:15%"></colgroup>
+<thead><tr><th>شماره فاکتور</th><th>تاریخ فاکتور</th><th>نام مشتری</th><th>مبلغ فاکتور (خالص)</th><th>تخفیف</th><th>سهم ویزیتور</th></tr></thead><tbody>
+{% for factor in report_rows %}<tr><td>{{ factor.number|persian_digits }}</td><td>{{ factor.date|persian_digits }}</td><td class="customer">{{ factor.customer_name|persian_digits }}</td><td>{{ factor.net|floatformat:0|intcomma:False|persian_digits }}</td><td>{{ factor.discount|floatformat:0|intcomma:False|persian_digits }}</td><td>{{ factor.income|floatformat:0|intcomma:False|persian_digits }}</td></tr>{% empty %}<tr><td colspan="6">فاکتوری در این بازه وجود ندارد.</td></tr>{% endfor %}
+<tr class="totals"><td colspan="3">جمع کل</td><td>{{ report_total.net|floatformat:0|intcomma:False|persian_digits }}</td><td>{{ report_total.discount|floatformat:0|intcomma:False|persian_digits }}</td><td>{{ report_total.income|floatformat:0|intcomma:False|persian_digits }}</td></tr>
+</tbody></table>
+<div class="page-number"></div></section></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="{% static 'js/income-report-pdf.js' %}?v=1"></script>
+</body></html>

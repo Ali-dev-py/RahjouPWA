@@ -10,7 +10,6 @@
     <div class="commission-heading d-flex align-items-center justify-content-between gap-2 mb-3">
         <div class="d-flex align-items-center gap-2"><span class="crm-avatar material-symbols-outlined" aria-hidden="true">monitoring</span><div><h1 class="h5 fw-bold mb-1">{% if is_visitor_report %}پورسانت من{% else %}عملکرد فروش{% endif %}</h1>
         <p class="small text-secondary mb-0">ریز فروش و پورسانت • مبالغ به ریال</p></div></div>
-        <a class="btn btn-light rounded-pill flex-shrink-0" href="{% url 'core:sale_request_create' %}" aria-label="ثبت درخواست فروش جدید"><span class="material-symbols-outlined" aria-hidden="true">add</span></a>
     </div>
     <form method="get" class="card border-0 rounded-4 p-3 mb-3 income-filters" aria-label="بازه گزارش">
         <div class="row g-2">
@@ -25,11 +24,11 @@
             </div>
             <div class="col-6">
                 <label class="form-label small" for="report-start">از تاریخ (شمسی)</label>
-                <input class="form-control" id="report-start" name="start" value="{{ start }}" placeholder="۱۴۰۵/۰۸/۰۱" dir="ltr" maxlength="10" {% if period != 'custom' %}disabled{% endif %}>
+                <input class="form-control" id="report-start" name="start" value="{{ start|persian_digits }}" placeholder="۱۴۰۵/۰۸/۰۱" dir="ltr" maxlength="10" {% if period != 'custom' %}disabled{% endif %}>
             </div>
             <div class="col-6">
                 <label class="form-label small" for="report-end">تا تاریخ (شمسی)</label>
-                <input class="form-control" id="report-end" name="end" value="{{ end }}" placeholder="۱۴۰۵/۰۸/۳۰" dir="ltr" maxlength="10" {% if period != 'custom' %}disabled{% endif %}>
+                <input class="form-control" id="report-end" name="end" value="{{ end|persian_digits }}" placeholder="۱۴۰۵/۰۸/۳۰" dir="ltr" maxlength="10" {% if period != 'custom' %}disabled{% endif %}>
             </div>
             {% if not is_visitor_report %}
             <div class="col-12">
@@ -48,6 +47,7 @@
         <div class="alert alert-danger" role="alert">{{ report_error }}</div>
     {% else %}
     <p class="small text-secondary mb-3">{{ start|persian_digits }} تا {{ end|persian_digits }} · {{ factor_count|persian_digits }} فاکتور</p>
+    <a class="btn btn-outline-success rounded-pill d-inline-flex align-items-center gap-2 mb-3" href="{% url 'core:income_report_pdf' %}?{{ report_query }}" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">download</span>دانلود PDF گزارش</a>
     <section class="income-summary mb-4" aria-label="خلاصه گزارش">
         <article class="income-total income-total--primary"><span class="small">پورسانت</span><strong>{{ report_total.income|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال</small></article>
         <article class="income-total"><span class="small text-secondary">فروش ناخالص</span><strong>{{ report_total.gross|floatformat:0|persian_digits|intcomma:False }}</strong><small>ریال</small></article>
@@ -106,6 +106,7 @@
 (() => {
     const period = document.getElementById('report-period');
     const dates = [document.getElementById('report-start'), document.getElementById('report-end')];
+    dates.forEach(input => input.addEventListener('input', () => { input.value = input.value.replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]); }));
     period.addEventListener('change', () => dates.forEach(input => {
         input.disabled = period.value !== 'custom';
         input.required = period.value === 'custom';

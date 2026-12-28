@@ -1,0 +1,11 @@
+# Sales / visitor commission report PDF
+
+The report heading no longer contains the create-sale-request plus action. Date inputs display and normalize Latin digits to Persian; existing report parsing already accepts Persian/Arabic/Latin dates. Other report dates continue using the Persian-digits template filter.
+
+A download link appears for a successfully built report. It passes the normalized report period/start/end/selected visitor, omitting pagination. The authenticated export endpoint calls the same `report_period` and `build_report` functions as the screen. Existing visitor self-only attribution and manager visitor/unassigned/all filtering remain unchanged. All matching rows are exported, not just the current page. No commission formulas or rounding in the report builder were changed.
+
+The RTL PDF table contains factor number, factor date, customer name, net factor amount (explicitly labeled), discount and visitor share. It includes period/filter context, factor count, column totals and Persian page numbers. All displayed numbers use Persian digits. Customer content is escaped. The font link and font stack match factor PDFs: Vazirmatn, Tahoma, B Nazanin, sans-serif.
+
+As with existing factor PDFs, generation happens in the browser using html2canvas and jsPDF from the established CDN URLs. The export waits for fonts, paginates rows using measured layout into A4 portrait pages with repeated headers, then renders each page independently to avoid one oversized canvas. Download begins automatically and a retry button is available. Export responses use private/no-store and Vary: Cookie. The external font/PDF libraries must be reachable in the deployed browser. PDF text is rasterized, consistent with existing document exports.
+
+Temporary checks passed Django/templates; 41-row unpaginated export; unchanged builder/user/filter delegation; Persian dates/numbers, escaped customer data and matching fonts; invalid-date handling and no-store. A temporary mocked DOM/PDF test verified 55 rows across three pages, repeated headers, Persian page numbers and download invocation. JavaScript syntax and diff checks passed. Actual PDF appearance/font loading on browser/mobile devices remains a deployment check. No persistent tests were added.
