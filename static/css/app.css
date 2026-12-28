@@ -1856,3 +1856,15 @@ textarea {
 .factor-create-item .form-control { max-width:14rem; }
 
 #factorCreateModal .factor-total-box:not([hidden]) { display:flex; }
+
+/* Report export sits alongside the breakdown rather than interrupting the totals. */
+.income-report-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.85rem; }
+.income-pdf-download { display:inline-flex; align-items:center; gap:.65rem; padding:.65rem .85rem; border:1px solid #cce3d9; border-radius:1rem; background:linear-gradient(120deg,#e3f4eb,#f2f8f5); color:#245d46; box-shadow:0 4px 12px rgb(36 93 70 / 7%); text-decoration:none; transition:background-color .15s,box-shadow .15s; }
+.income-pdf-download__icon { display:grid; place-items:center; flex-shrink:0; width:2.4rem; height:2.4rem; border-radius:.75rem; background:#fff; color:#347e5c; font-size:1.35rem; }
+.income-pdf-download strong { display:block; font-size:.78rem; font-weight:700; }
+.income-pdf-download small { display:block; margin-top:.15rem; color:#688577; font-size:.62rem; }
+.income-pdf-download__arrow { font-size:1.15rem; margin-inline-start:.3rem; }
+.income-pdf-download:hover { color:#194a35; background:linear-gradient(120deg,#d7efdf,#e9f5ee); box-shadow:0 5px 16px rgb(36 93 70 / 12%); }
+.income-pdf-download:focus-visible { outline:3px solid #6b9f83; outline-offset:3px; }
+@media(max-width:575.98px) { .income-report-toolbar > div,.income-pdf-download { width:100%; } .income-pdf-download__arrow { margin-inline-start:auto; } }
+@media(prefers-reduced-motion:reduce) { .income-pdf-download { transition:none; } }
