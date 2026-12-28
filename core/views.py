@@ -4253,6 +4253,8 @@ class PreFactorListView(PlusLoginRequiredMixin, TemplateView):
                     "has_visitor": bool(resolved_visitor),
                     "total_amount": total_amount,
                     "status_code": effective_status_code,
+                    "can_approve": not is_visitor(self.request.plus_user) and pf.prefactorstatuscode == 1 and not pf.isbuy and guid(pf.gorderstockid) in ('', '00000000-0000-0000-0000-000000000000'),
+                    "can_stock": not is_visitor(self.request.plus_user) and pf.prefactorstatuscode == 2 and not pf.isbuy and guid(pf.gorderstockid) in ('', '00000000-0000-0000-0000-000000000000'),
                     "status_name": status_name,
                     "chip_class": style["chip_class"],
                     "dot_class": style["dot_class"],

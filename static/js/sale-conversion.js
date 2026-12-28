@@ -26,9 +26,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const match = [...select.options].find(option => norm(option.value) === norm(value));
         select.value = match ? match.value : '';
     }
+    const renumber = () => [...el('items').children].forEach((row, index) => {row.querySelector('[data-row-number]').textContent = persian(index + 1);});
     function addItem(item={}) {
         const row = document.createElement('div'); row.className = 'line-item border rounded-3 p-3 bg-white';
-        row.innerHTML = '<label class="d-block small">کالا<select class="form-select mb-2" data-product required></select></label><div class="row g-2"><label class="col-6 small">تعداد<input class="form-control line-item__input text-center" data-quantity type="number" min="0.00000001" max="999999999999.99999999" step="0.00000001" required></label><label class="col-6 small">فی واحد (ریال)<input class="form-control line-item__input bg-light text-start" data-price readonly dir="ltr"></label></div><div class="row g-2 mt-1"><label class="col-6 small">تخفیف (ریال)<input class="form-control" data-discount type="number" min="0" step="1" required></label><label class="col-6 small">هزینه دیگر (ریال)<input class="form-control" data-othercost type="number" min="0" step="1" required></label></div><label class="d-block small mt-2">توضیحات ردیف<input class="form-control" data-description maxlength="500"></label><button type="button" class="btn btn-sm text-danger mt-2 px-0 d-inline-flex align-items-center gap-1" data-remove><span class="material-symbols-outlined fs-6" aria-hidden="true">delete</span>حذف کالا</button>';
+        row.innerHTML = '<div class="d-flex align-items-center gap-2 mb-2"><span class="conversion-row-number" data-row-number></span><span class="small text-secondary">ردیف کالا</span></div><label class="d-block small">کالا<select class="form-select mb-2" data-product required></select></label><div class="row g-2"><label class="col-6 small">تعداد<input class="form-control line-item__input text-center" data-quantity type="number" min="0.00000001" max="999999999999.99999999" step="0.00000001" required></label><label class="col-6 small">فی واحد (ریال)<input class="form-control line-item__input bg-light text-start" data-price readonly dir="ltr"></label></div><div class="row g-2 mt-1"><label class="col-6 small">تخفیف (ریال)<input class="form-control" data-discount type="number" min="0" step="1" required></label><label class="col-6 small">هزینه دیگر (ریال)<input class="form-control" data-othercost type="number" min="0" step="1" required></label></div><label class="d-block small mt-2">توضیحات ردیف<input class="form-control" data-description maxlength="500"></label><button type="button" class="btn btn-sm text-danger mt-2 px-0 d-inline-flex align-items-center gap-1" data-remove><span class="material-symbols-outlined fs-6" aria-hidden="true">delete</span>حذف کالا</button>';
         const product = row.querySelector('[data-product]');
         choices(product, draft.products, 'id','name',item.id);
         row.querySelector('[data-quantity]').value = item.quantity || '1';
@@ -41,14 +42,14 @@ document.addEventListener('DOMContentLoaded', () => {
             updateTotal();
         };
         product.addEventListener('change',updatePrice); updatePrice();
-        row.querySelector('[data-remove]').addEventListener('click',()=>{row.remove();updateTotal();});
+        row.querySelector('[data-remove]').addEventListener('click',()=>{row.remove();renumber();updateTotal();});
         row.querySelectorAll('[data-quantity],[data-discount],[data-othercost]').forEach(input => {
             input.type = 'text'; input.inputMode = input.hasAttribute('data-quantity') ? 'decimal' : 'numeric';
             input.pattern = input.hasAttribute('data-quantity') ? '[0-9۰-۹٠-٩]+([.٫][0-9۰-۹٠-٩]{1,8})?' : '[0-9۰-۹٠-٩]+';
             input.value = persian(input.value);
             input.addEventListener('input', () => { const start=input.selectionStart; input.value=persian(input.value); input.setSelectionRange(start,start); updateTotal(); });
         });
-        el('items').append(row); updateTotal();
+        el('items').append(row); renumber(); updateTotal();
     }
     document.querySelectorAll('.js-convert-sr').forEach(button => button.addEventListener('click', async () => {
         if (loading || busy || !window.confirm('آیا از تبدیل این درخواست فروش به پیش فاکتور اطمینان دارید؟')) return;
