@@ -1030,6 +1030,16 @@ class Finalstatus(models.Model):
         db_table = 'FinalStatus'
 
 
+class Salefactororderstock(models.Model):
+    salefactororderstockid = models.CharField(db_column='SalefactorOrderStockId', primary_key=True, max_length=36)
+    salefactorid = models.CharField(db_column='SalefactorId', max_length=36)
+    orderstockid = models.CharField(db_column='OrderStockId', max_length=36)
+
+    class Meta:
+        managed = False
+        db_table = 'SalefactorOrderStock'
+
+
 class Tblorderstock(models.Model):
     orderstockid = models.AutoField(db_column='OrderStockID', primary_key=True)
     orderstockno = models.CharField(db_column='OrderStockNo', max_length=10, db_collation='Arabic_CI_AS', blank=True, null=True)

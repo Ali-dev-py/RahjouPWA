@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize static %}
 {% load i18n_extras %}
 
 {% block filter_page %}1{% endblock %}
@@ -96,5 +96,10 @@
     </div>
 </main>
 
+{% if can_create_factor %}
+<button type="button" class="btn app-fab factor-create-fab" data-bs-toggle="modal" data-bs-target="#factorCreateModal" aria-label="ایجاد فاکتور جدید"><span class="material-symbols-outlined" aria-hidden="true">add</span></button>
+{% include "partials/_factor_create_modal.html" %}
+<script src="{% static 'js/factor-create.js' %}?v=1" defer></script>
+{% endif %}
 {% include "partials/_bottom_nav.html" %}
 {% endblock %}

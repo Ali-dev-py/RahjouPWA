@@ -4541,6 +4541,7 @@ class FactorListView(PlusLoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
+        context['can_create_factor'] = not is_visitor(self.request.plus_user)
         customer_areas = _customer_areas(self._customers())
         query = self.request.GET.get("q", "").strip()
         status_filter = self.request.GET.get("status", "all").strip()
