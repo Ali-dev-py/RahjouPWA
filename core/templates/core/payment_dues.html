@@ -6,7 +6,6 @@
 {% block content %}
 {% include "partials/_app_header.html" with heading="سررسید فاکتورها" back_url_name="core:dashboard" %}
 <main class="app-main container-fluid px-3"><div class="app-content app-content--narrow mx-auto">
-<section class="card border-0 rounded-4 p-3 mb-3" aria-label="پیامک‌های سررسید تحویل‌شده"><h2 class="h6">پیامک‌های سررسید تحویل‌شده</h2><ul class="list-unstyled small mb-0">{% for notice in sms_deliveries %}<li class="d-flex flex-wrap justify-content-between gap-2 py-2 border-bottom"><span>{{ notice.name }}</span><span class="text-secondary"><bdi>{{ notice.date|persian_digits }} · {{ notice.time|persian_digits }}</bdi></span></li>{% empty %}<li class="text-secondary">هنوز تحویل پیامکی تأیید نشده است.</li>{% endfor %}</ul></section>
 <form method="get" class="card border-0 shadow-sm rounded-4 p-3 mb-3 dues-filters" aria-label="جستجو و فیلتر سررسید">
     <label class="visually-hidden" for="due-search">جستجوی نام مشتری</label>
     <div class="dues-filters__search mb-2">

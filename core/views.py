@@ -4699,19 +4699,6 @@ class FactorListView(PlusLoginRequiredMixin, TemplateView):
                 }
             )
 
-        if context.get('can_create_factor'):
-            from sms_notifications.models import SMSNotification
-            try:
-                latest = {}
-                for batch in guid_batches(row['id'] for row in factors):
-                    for notice in SMSNotification.objects.using('default').filter(kind='factor', factor_id__in=batch).order_by('-created_at'):
-                        latest.setdefault(guid(notice.factor_id), notice)
-                for row in factors:
-                    notice = latest.get(guid(row['id']))
-                    if notice:
-                        row['sms_status_url'] = reverse('core:factor_sms_status', kwargs={'pk':row['id'], 'notificationid':notice.pk})
-            except DatabaseError:
-                logger.warning('SMS notification storage unavailable; run migrations.')
         context["factors"] = factors
         context["statuses"] = statuses
         context["current_status"] = status_filter
@@ -5020,8 +5007,6 @@ class PaymentDuesView(PlusLoginRequiredMixin, TemplateView):
             _document_filters(self.request, context, 'due_rows', limit=None, include_unbranched_openings=True)
             candidates = context.pop('due_rows')
             context['customer_names'] = sorted({r['customer_name'] for r in candidates})
-            from .sms_service import delivered_history
-            context['sms_deliveries'] = delivered_history({r['factor_id'] for r in schedule['rows']})
 
             from .payment_dues import customer_search_key
             tokens = customer_search_key(context['query']).split()
