@@ -10,8 +10,6 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views import View
-from django.urls import reverse
-import uuid
 from .views import CRMPrivateResponseMixin, PlusLoginRequiredMixin
 from .crm_chat import manager_id
 from .models import Salefactormaster, Salefactordetail, Tblcustomer
@@ -69,25 +67,6 @@ def send_sms(number, content):
     return str(result['refId'])
 
 
-def delivery_status(reference):
-    if not str(reference).isdigit():
-        return 'pending'
-    result = provider_request('SMS/Delivery/' + str(reference))
-    if not isinstance(result, dict) or result.get('Status') is not True:
-        return 'pending'
-    deliveries = result.get('Deliveries')
-    if not isinstance(deliveries, list) or not deliveries:
-        return 'pending'
-    # The API documents numeric delivery statuses. Unknown shapes/codes are not failures.
-    codes = [item.get('Status') if isinstance(item, dict) else None for item in deliveries]
-    if any(type(code) is not int for code in codes):
-        return 'pending'
-    if all(code == 1 for code in codes):
-        return 'delivered'
-    if any(code in (2, 4, 7, 8) for code in codes):
-        return 'failed'
-    return 'pending'
-
 
 class FactorSMSView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
     def post(self, request, pk):
@@ -112,23 +91,11 @@ class FactorSMSView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             key = 'factor-sms:' + guid(master.gsalefactormasterid)
             if not cache.add(key, True, timeout=120):
                 return JsonResponse({'ok': True, 'status':'pending'}, status=202)
-            from .sms_service import send_tracked
-            notification = send_tracked('factor:' + guid(master.gsalefactormasterid) + ':' + str(uuid.uuid4()),
-                'factor', customer, master.gsalefactormasterid, number, text)
-            if notification.status == 'failed':
-                return JsonResponse({'error':'ارسال پیامک رد شد.'}, status=400)
-            return JsonResponse({'ok': True, 'notification': notification.pk, 'status': notification.status,
-                'status_url': reverse('core:factor_sms_status', kwargs={'pk':pk, 'notificationid':notification.pk})})
+            try:
+                send_sms(number, text)
+            except SMSUnknown:
+                # Unknown acceptance is not proof of failure; never retry automatically.
+                return JsonResponse({'ok': True, 'status': 'unknown'})
+            return JsonResponse({'ok': True, 'status': 'accepted'})
         except ValueError as exc:
             return JsonResponse({'error':str(exc)}, status=400)
-
-
-class FactorSMSStatusView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
-    def get(self, request, pk, notificationid):
-        manager_id(request)
-        from sms_notifications.models import SMSNotification
-        notification = get_object_or_404(SMSNotification.objects.using('default'), pk=notificationid,
-            kind='factor', factor_id=guid(pk))
-        # Poll local persisted state only; delivery lookup runs in the scheduled worker.
-        return JsonResponse({'status': notification.status,
-            'error': 'تحویل پیامک ناموفق بود.' if notification.status == 'failed' else ''})

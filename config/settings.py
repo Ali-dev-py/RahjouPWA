@@ -39,7 +39,7 @@ CSRF_COOKIE_SECURE = True
 # Application definition
 
 INSTALLED_APPS = [
-    'sms_notifications',
+    'sms_notifications',  # Migration-only: removes the retired SMS tracking table.
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -175,6 +175,3 @@ CRM_AUDIO_ROOT = os.getenv('CRM_AUDIO_ROOT', r'C:\Users\Administrator\Desktop\pl
 # SMS provider credentials stay server-side, like GISOO_API_KEY.
 SMS_API_KEY = os.getenv('SMS_API_KEY', '')
 SMS_SENDER = os.getenv('SMS_SENDER', 'NEWS')
-
-# Run the reminder command from a scheduler; it is safe/dry-run unless --send is supplied.
-SMS_REMINDER_HOUR = int(os.getenv('SMS_REMINDER_HOUR', '9'))
