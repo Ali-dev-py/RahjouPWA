@@ -15,22 +15,20 @@ Only nonvisitors see the SMS icon on factor-list cards and may invoke the CSRF-p
 
 The 120-second cache guard remains best-effort, per-process with the default local-memory cache. No durable send history or exactly-once guarantee exists. Factor data is not changed by sending SMS.
 
-## Removed features and deployment cleanup
+## Scope and deployment
 
-At the user's request, the dues-page SMS-history section, SMSNotification runtime model, delivery polling/API route, scheduled reminder command, and automatic due reminders have been removed. No replacement file-based persistence is introduced. API-key settings, manual factor SMS, validation/permissions, confirmation, and silent accepted-send behavior remain.
+Only manual factor-ready SMS is supported. There are no SMS tracking models, notification-history UI, delivery polling, automatic reminders, scheduler commands, or dedicated SMS migrations/apps. Existing manual SMS configuration and permissions are unchanged.
 
-1. Disable/remove any scheduled task invoking `python manage.py process_sms --send` before deployment. That command no longer exists.
-2. Back up existing notification records if required.
-3. Run:
+Disable any previously configured reminder scheduler task. No SMS-specific migration is required on fresh installations.
+
+If a deployment previously installed the tracking feature, back up its notification data if needed and apply the cleanup migration from the preceding release (PR #101) **before upgrading to this version**. That preceding release can run:
 
 ```
 python manage.py migrate sms_notifications --database default
 ```
 
-Migration 0002 deletes the old notification table and its data on the **default database**, not the unmanaged accounting database. This deletion is intentional and permanent; reversing a migration cannot restore the old rows. The empty sms_notifications app and historical migration remain installed solely to let already-deployed installations apply cleanup safely. There are no active SMS tracking models afterward. Do not remove the migration-only app before applying cleanup. Fresh installations end with no tracking table as well.
-
-No database cleanup is run against production by this code change itself. The provider's delivery API is no longer queried, and there are no automatic reminders or notification logs displayed.
+This command belongs to the preceding release only; the app and migrations no longer exist in this version. Cleanup permanently deletes the tracking table and its rows. If already upgraded without cleanup, use the preceding release in a maintenance window or arrange database-administrator cleanup of the retired table. Removing the source folder alone does not delete an existing database table. No production database data is modified by this code change itself.
 
 ## Verification
 
-Django/system/template, migration-state and cleanup checks, mocked manual sending, validation/role checks and JavaScript syntax are used for verification. No live SMS is sent during testing. Production must allow outbound HTTPS to api.payamakapi.ir and permit the NEWS sender. Actual delivery and browser/mobile visual verification remain deployment checks.
+Django system/template checks, absence of tracking models and scheduler commands, and JavaScript syntax are checked for this removal. No live SMS is sent during testing. Production must allow outbound HTTPS to api.payamakapi.ir and permit the NEWS sender. Actual delivery and browser/mobile visual verification remain deployment checks.
