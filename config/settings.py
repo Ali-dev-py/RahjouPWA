@@ -39,7 +39,6 @@ CSRF_COOKIE_SECURE = True
 # Application definition
 
 INSTALLED_APPS = [
-    'sms_notifications',  # Migration-only: removes the retired SMS tracking table.
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
