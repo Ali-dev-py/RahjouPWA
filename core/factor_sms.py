@@ -10,6 +10,8 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views import View
+from django.urls import reverse
+import uuid
 from .views import CRMPrivateResponseMixin, PlusLoginRequiredMixin
 from .crm_chat import manager_id
 from .models import Salefactormaster, Salefactordetail, Tblcustomer
@@ -31,12 +33,21 @@ def mobile_number(value):
     return text
 
 
-def send_sms(number, content):
+class SMSRejected(ValueError):
+    pass
+
+
+class SMSUnknown(ValueError):
+    pass
+
+
+def provider_request(path, payload=None):
     if not settings.SMS_API_KEY:
         raise ValueError('کلید API پیامک در تنظیمات سرور ثبت نشده است.')
-    payload = json.dumps({'From': settings.SMS_SENDER, 'ToNumber': number, 'Content': content}, ensure_ascii=False).encode('utf-8')
-    request = urllib.request.Request('https://api.payamakapi.ir/api/v1/SMS/Send', data=payload,
-        headers={'X-API-KEY': settings.SMS_API_KEY, 'Content-Type': 'application/json', 'Accept': 'application/json'}, method='POST')
+    body = json.dumps(payload, ensure_ascii=False).encode('utf-8') if payload is not None else None
+    request = urllib.request.Request('https://api.payamakapi.ir/api/v1/' + path, data=body,
+        headers={'X-API-KEY': settings.SMS_API_KEY, 'Content-Type': 'application/json', 'Accept': 'application/json'},
+        method='POST' if payload is not None else 'GET')
     # Never forward credentials to a redirected host; never automatically retry a send.
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -45,10 +56,37 @@ def send_sms(number, content):
         with urllib.request.build_opener(NoRedirect()).open(request, timeout=20) as response:
             result = json.loads(response.read(65536))
     except (urllib.error.URLError, OSError, ValueError):
-        raise ValueError('پاسخ قطعی از سامانه پیامک دریافت نشد؛ پیش از ارسال مجدد، پنل پیامک را بررسی کنید.') from None
-    if not isinstance(result, dict) or result.get('Succeeded') is not True:
-        raise ValueError('سامانه پیامک ارسال را تأیید نکرد؛ اعتبار، خط NEWS و مجوز ارسال را در پنل بررسی کنید.')
-    return result.get('refId')
+        raise SMSUnknown('پاسخ قطعی از سامانه پیامک دریافت نشد؛ پنل پیامک را بررسی کنید.') from None
+    return result
+
+
+def send_sms(number, content):
+    result = provider_request('SMS/Send', {'From': settings.SMS_SENDER, 'ToNumber': number, 'Content': content})
+    if isinstance(result, dict) and result.get('Succeeded') is False:
+        raise SMSRejected('سامانه پیامک ارسال را رد کرد؛ اعتبار و مجوز خط NEWS را بررسی کنید.')
+    if not isinstance(result, dict) or result.get('Succeeded') is not True or not str(result.get('refId', '')).isdigit():
+        raise SMSUnknown('نتیجه ارسال نامشخص است؛ پنل پیامک را بررسی کنید.')
+    return str(result['refId'])
+
+
+def delivery_status(reference):
+    if not str(reference).isdigit():
+        return 'pending'
+    result = provider_request('SMS/Delivery/' + str(reference))
+    if not isinstance(result, dict) or result.get('Status') is not True:
+        return 'pending'
+    deliveries = result.get('Deliveries')
+    if not isinstance(deliveries, list) or not deliveries:
+        return 'pending'
+    # The API documents numeric delivery statuses. Unknown shapes/codes are not failures.
+    codes = [item.get('Status') if isinstance(item, dict) else None for item in deliveries]
+    if any(type(code) is not int for code in codes):
+        return 'pending'
+    if all(code == 1 for code in codes):
+        return 'delivered'
+    if any(code in (2, 4, 7, 8) for code in codes):
+        return 'failed'
+    return 'pending'
 
 
 class FactorSMSView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
@@ -69,10 +107,28 @@ class FactorSMSView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
             fa = lambda value: str(value).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
             text = (f'{customer.custname}،\n\nفاکتور {fa(master.salefactorno)} شما به مبلغ {fa(amount)} ریال به تاریخ {fa(master.salefactordate)}'
                     '\n\nآماده شده و تا 24 ساعت آینده ارسال میگردد.')
+            if not settings.SMS_API_KEY:
+                raise ValueError('کلید API پیامک در تنظیمات سرور ثبت نشده است.')
             key = 'factor-sms:' + guid(master.gsalefactormasterid)
             if not cache.add(key, True, timeout=120):
-                return JsonResponse({'error':'ارسال این فاکتور اخیراً درخواست شده است؛ پیش از تلاش مجدد پنل پیامک را بررسی کنید.'}, status=429)
-            reference = send_sms(number, text)
-            return JsonResponse({'ok': True})
+                return JsonResponse({'ok': True, 'status':'pending'}, status=202)
+            from .sms_service import send_tracked
+            notification = send_tracked('factor:' + guid(master.gsalefactormasterid) + ':' + str(uuid.uuid4()),
+                'factor', customer, master.gsalefactormasterid, number, text)
+            if notification.status == 'failed':
+                return JsonResponse({'error':'ارسال پیامک رد شد.'}, status=400)
+            return JsonResponse({'ok': True, 'notification': notification.pk, 'status': notification.status,
+                'status_url': reverse('core:factor_sms_status', kwargs={'pk':pk, 'notificationid':notification.pk})})
         except ValueError as exc:
             return JsonResponse({'error':str(exc)}, status=400)
+
+
+class FactorSMSStatusView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
+    def get(self, request, pk, notificationid):
+        manager_id(request)
+        from sms_notifications.models import SMSNotification
+        notification = get_object_or_404(SMSNotification.objects.using('default'), pk=notificationid,
+            kind='factor', factor_id=guid(pk))
+        # Poll local persisted state only; delivery lookup runs in the scheduled worker.
+        return JsonResponse({'status': notification.status,
+            'error': 'تحویل پیامک ناموفق بود.' if notification.status == 'failed' else ''})

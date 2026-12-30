@@ -5,13 +5,14 @@ from .views import *
 from .sale_conversion import SaleRequestConvertView
 from .prefactor_actions import PreFactorActionView
 from .factor_creation import FactorCreateView
-from .factor_sms import FactorSMSView
+from .factor_sms import FactorSMSView, FactorSMSStatusView
 
 register_converter(InventoryUUIDConverter, "inventory_uuid")
 
 app_name = "core"
 
 urlpatterns = [
+    path("factors/<inventory_uuid:pk>/sms/<int:notificationid>/", FactorSMSStatusView.as_view(), name="factor_sms_status"),
     path("factors/<inventory_uuid:pk>/sms/", FactorSMSView.as_view(), name="factor_sms"),
     path("factors/new/", FactorCreateView.as_view(), name="factor_create"),
     path("pre-factors/<inventory_uuid:pk>/action/", PreFactorActionView.as_view(), name="pre_factor_action"),
