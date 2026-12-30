@@ -170,3 +170,7 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 
 # Private server-side audio; do not expose this folder through static/media routing.
 CRM_AUDIO_ROOT = os.getenv('CRM_AUDIO_ROOT', r'C:\Users\Administrator\Desktop\plus\audio')
+
+# SMS provider credentials stay server-side, like GISOO_API_KEY.
+SMS_API_KEY = os.getenv('SMS_API_KEY', '')
+SMS_SENDER = os.getenv('SMS_SENDER', 'NEWS')
