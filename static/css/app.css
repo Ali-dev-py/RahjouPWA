@@ -1830,23 +1830,23 @@ textarea {
 .prefactor-stock-row > div { min-width:0; overflow-wrap:anywhere; }
 
 /* Sales card actions keep their own hover/focus surface instead of blending into the card. */
-:is(.page-sale-request-list,.page-pre-factor-list) .document-summary-actions .sale-request-card__download {
+:is(.page-sale-request-list,.page-pre-factor-list,.page-factor-list) .document-summary-actions .sale-request-card__download {
     border:0; cursor:pointer; transition:background-color .15s,color .15s,box-shadow .15s;
 }
-:is(.page-sale-request-list,.page-pre-factor-list) .document-summary-actions :is(a,button):not(:disabled):hover {
+:is(.page-sale-request-list,.page-pre-factor-list,.page-factor-list) .document-summary-actions :is(a,button):not(:disabled):hover {
     background:#e0e5eb !important; color:#475569 !important; box-shadow:inset 0 0 0 1px #cbd3dd;
 }
-:is(.page-sale-request-list,.page-pre-factor-list) .document-summary-actions :is(a,button):focus-visible {
+:is(.page-sale-request-list,.page-pre-factor-list,.page-factor-list) .document-summary-actions :is(a,button):focus-visible {
     background:#e8edf3 !important; color:#334155 !important; outline:2px solid #718096; outline-offset:2px;
 }
-:is(.page-sale-request-list,.page-pre-factor-list) .document-summary-actions button:disabled { cursor:wait; opacity:.6; }
+:is(.page-sale-request-list,.page-pre-factor-list,.page-factor-list) .document-summary-actions button:disabled { cursor:wait; opacity:.6; }
 @supports selector(:has(*)) {
-    :is(.page-sale-request-list,.page-pre-factor-list) .document-summary:has(.document-summary-actions :is(a,button):is(:hover,:focus-visible)) {
+    :is(.page-sale-request-list,.page-pre-factor-list,.page-factor-list) .document-summary:has(.document-summary-actions :is(a,button):is(:hover,:focus-visible)) {
         background:var(--bs-card-bg,#fff); box-shadow:none; transform:none;
     }
 }
 @media(prefers-reduced-motion:reduce) {
-    :is(.page-sale-request-list,.page-pre-factor-list) .document-summary-actions .sale-request-card__download { transition:none; }
+    :is(.page-sale-request-list,.page-pre-factor-list,.page-factor-list) .document-summary-actions .sale-request-card__download { transition:none; }
 }
 
 .factor-create-fab { background:#ccebd8; color:#245e3e; display:flex; align-items:center; justify-content:center; border:0; }
