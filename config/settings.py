@@ -173,4 +173,7 @@ CRM_AUDIO_ROOT = os.getenv('CRM_AUDIO_ROOT', r'C:\Users\Administrator\Desktop\pl
 
 # SMS provider credentials stay server-side, like GISOO_API_KEY.
 SMS_API_KEY = os.getenv('SMS_API_KEY', '')
-SMS_SENDER = os.getenv('SMS_SENDER', 'NEWS')
+SMS_USERNAME = os.getenv('SMS_USERNAME', '')
+SMS_SENDER = os.getenv('SMS_SENDER', '')
+SMS_SUPPORT_ONE = os.getenv('SMS_SUPPORT_ONE', '')
+SMS_SUPPORT_TWO = os.getenv('SMS_SUPPORT_TWO', '')
