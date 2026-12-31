@@ -14,7 +14,7 @@ The source order/master/details/customer/order items/visitor associations are co
 
 The transaction inserts:
 
-- SaleFactorMaster: initial status 1, next number, current Tehran-local Jalali date and HH:MM, authenticated creator, customer/branch/inventory/order GUIDs, applicable pre-factor fields, description mappings and payment offset. Required legacy fields without source equivalents initialize to zero/false/empty text (Gregorian MiladiDate uses current timestamp). Old approval metadata is not copied.
+- SaleFactorMaster: initial status 1, MabnaKind=4 (explicitly set, overriding any copied source value), next number, current Tehran-local Jalali date and HH:MM, authenticated creator, customer/branch/inventory/order GUIDs, applicable pre-factor fields, description mappings and payment offset. Required legacy fields without source equivalents initialize to zero/false/empty text (Gregorian MiladiDate uses current timestamp). Old approval metadata is not copied.
 - SaleFactorDetail: applicable source detail fields, new GUIDs, source quantities, locked or permitted user-entered prices, new factor/order links, row numbers and initial detail status 1. Required detail-only fields initialize to zero/false. Source pre-factor prices are not modified.
 - SaleFactorToVisitor: copied recorded visitor IDs and percentages, linked to the new factor; initial commission amount zero, preserving the application's existing calculated commission reporting.
 - SalefactorOrderStock: new link GUID with new factor GUID and selected order GUID.

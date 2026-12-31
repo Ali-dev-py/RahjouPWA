@@ -193,7 +193,7 @@ class FactorCreateView(CRMPrivateResponseMixin, PlusLoginRequiredMixin, View):
                 values = defaults(Salefactormaster)
                 values.update(copy_shared(Salefactormaster, master, {'gcreatedby','createddate','gokby','okdate','atfno','gorderstockid','lastupdateddate','glastupdatedby'}))
                 values.update(salefactorno=number, atfno=number, salefactordate=date, salefactortime=time,
-                    gsalefactormasterid=new_guid(), salefactorstatuscode=1, accyear=year, createddate=date,
+                    gsalefactormasterid=new_guid(), salefactorstatuscode=1, mabnakind=4, accyear=year, createddate=date,
                     gcreatedby=user, gorderstockid=order.gorderstockid, salefactordesc=master.descriptions,
                     creditduration=days, prefactorcreditduration=master.creditduration or 0)
                 for i in range(1,6): values[f'salefactordescript{i}'] = getattr(master, f'prefactordescript{i}')
